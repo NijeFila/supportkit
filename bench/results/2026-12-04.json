@@ -1,83 +1,83 @@
 {
   "environment": {
-    "date": "2026-12-04T20:23:07.640Z",
+    "date": "2026-12-04T20:53:41.668Z",
     "node": "v24.13.0",
     "os": "win32 10.0.26300 x64",
     "cpu": "AMD Ryzen 7 6800H with Radeon Graphics",
     "cores": 16,
     "memoryGb": 31,
-    "commit": "cabebbe"
+    "commit": "efd4c12"
   },
   "results": [
     {
       "case": "access log, 1,000,000 lines",
       "fileBytes": 206464732,
       "records": 1000000,
-      "medianMs": 3528,
+      "medianMs": 3485,
       "runsMs": [
-        3520,
-        3528,
-        3639
+        3465,
+        3485,
+        3505
       ],
-      "mbPerSecond": 55.8,
-      "recordsPerSecond": 283447,
-      "peakRssMb": 199
+      "mbPerSecond": 56.5,
+      "recordsPerSecond": 286944,
+      "peakRssMb": 200
     },
     {
       "case": "access log, 1,000,000 lines, gzip",
       "fileBytes": 14595565,
       "records": 1000000,
-      "medianMs": 3910,
+      "medianMs": 4162,
       "runsMs": [
-        3890,
-        3910,
-        3938
+        4139,
+        4162,
+        4335
       ],
-      "mbPerSecond": 50.4,
-      "recordsPerSecond": 255754,
-      "peakRssMb": 202
+      "mbPerSecond": 47.3,
+      "recordsPerSecond": 240269,
+      "peakRssMb": 273
     },
     {
       "case": "access log, 4,000,000 lines",
       "fileBytes": 825827487,
       "records": 4000000,
-      "medianMs": 13843,
+      "medianMs": 13635,
       "runsMs": [
-        13745,
-        13843,
-        14706
+        13598,
+        13635,
+        13950
       ],
-      "mbPerSecond": 56.9,
-      "recordsPerSecond": 288955,
+      "mbPerSecond": 57.8,
+      "recordsPerSecond": 293363,
       "peakRssMb": 205
     },
     {
       "case": "PHP error log, 480,000 entries",
       "fileBytes": 98513291,
       "records": 480000,
-      "medianMs": 2883,
+      "medianMs": 2911,
       "runsMs": [
-        2858,
-        2883,
-        2939
+        2882,
+        2911,
+        2934
       ],
-      "mbPerSecond": 32.6,
-      "recordsPerSecond": 166493,
+      "mbPerSecond": 32.3,
+      "recordsPerSecond": 164892,
       "peakRssMb": 144
     },
     {
       "case": "HAR file, 20,000 entries",
       "fileBytes": 17886456,
       "records": 20000,
-      "medianMs": 1250,
+      "medianMs": 1251,
       "runsMs": [
-        1232,
-        1250,
-        1327
+        1239,
+        1251,
+        1284
       ],
       "mbPerSecond": 13.6,
-      "recordsPerSecond": 16000,
-      "peakRssMb": 320
+      "recordsPerSecond": 15987,
+      "peakRssMb": 321
     }
   ]
 }

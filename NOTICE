@@ -5,7 +5,8 @@ This product includes software developed as part of the SupportKit project
 (https://github.com/NijeFila/supportkit), licensed under the Apache License,
 Version 2.0.
 
-The browser build bundles third-party components (Preact, the Atkinson
-Hyperlegible Next and Atkinson Hyperlegible Mono fonts) and every build bundles
-a snapshot of crawler IP ranges published by their operators. See
+The browser build bundles third-party components (Preact, fflate, the Atkinson
+Hyperlegible Next and Atkinson Hyperlegible Mono fonts), the single-file CLI
+bundles fflate, and every build bundles a snapshot of crawler IP ranges
+published by their operators. See
 THIRD_PARTY_NOTICES.md for their sources and licenses.

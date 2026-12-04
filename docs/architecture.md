@@ -20,7 +20,7 @@ ByteSource ─► LineReader ─► format detection ─► RecordAssembler ─�
                progress)
 ```
 
-**LineReader** (`io/line-reader.ts`) turns any byte source into batches of lines. It sniffs compression from magic bytes, decompresses gzip with `DecompressionStream`, enforces the decompressed-size and compression-ratio limits, decodes UTF-8 or UTF-16, never buffers a line longer than the limit, reports progress and honours an `AbortSignal`. Lines come in batches of a few thousand so the async machinery is paid per batch, not per line.
+**LineReader** (`io/line-reader.ts`) turns any byte source into batches of lines. It sniffs compression from magic bytes, decompresses gzip with fflate (every member of a concatenated file, the same way in every runtime), enforces the decompressed-size and compression-ratio limits, decodes UTF-8 or UTF-16, never buffers a line longer than the limit, reports progress and honours an `AbortSignal`. Lines come in batches of a few thousand so the async machinery is paid per batch, not per line.
 
 **Formats** (`formats/`) are data, not code paths. Access formats are compiled from Apache `LogFormat` or nginx `log_format` strings into one regular expression and a list of field setters; the built-in presets go through the same compiler as user patterns. Error and application formats are line parsers plus a continuation rule. JSON formats resolve key paths once from a sample. Detection scores every format on a sample of lines.
 

@@ -2,20 +2,20 @@
   "browser": "Chromium 159.0.8154.6 (Playwright)",
   "file": "access-1000000.log",
   "fileBytes": 206464732,
-  "medianMs": 2590,
-  "mbPerSecond": 76,
+  "medianMs": 2510,
+  "mbPerSecond": 78.4,
   "longestMainThreadTaskMs": 0,
   "runs": [
     {
+      "ms": 2510,
+      "longestMainThreadTaskMs": 0
+    },
+    {
+      "ms": 2510,
+      "longestMainThreadTaskMs": 0
+    },
+    {
       "ms": 2560,
-      "longestMainThreadTaskMs": 0
-    },
-    {
-      "ms": 2590,
-      "longestMainThreadTaskMs": 0
-    },
-    {
-      "ms": 2600,
       "longestMainThreadTaskMs": 0
     }
   ]

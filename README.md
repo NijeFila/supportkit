@@ -79,11 +79,11 @@ Measured on a Ryzen 7 6800H laptop; method, environment and raw results in [docs
 
 | Input                                               |   Size |   Time | Peak memory |
 | --------------------------------------------------- | -----: | -----: | ----------: |
-| Access log, 1 million lines, CLI (Node.js 24)       | 197 MB |  3.5 s |      199 MB |
-| Access log, 4 million lines, CLI                    | 788 MB | 13.8 s |      205 MB |
-| Same 1 million lines, gzip, CLI                     |  14 MB |  3.9 s |      202 MB |
+| Access log, 1 million lines, CLI (Node.js 24)       | 197 MB |  3.5 s |      200 MB |
+| Access log, 4 million lines, CLI                    | 788 MB | 13.6 s |      205 MB |
+| Same 1 million lines, gzip, CLI                     |  14 MB |  4.2 s |      273 MB |
 | PHP error log, 480,000 entries, CLI                 |  94 MB |  2.9 s |      144 MB |
-| Access log, 1 million lines, browser app (Chromium) | 197 MB |  2.6 s |             |
+| Access log, 1 million lines, browser app (Chromium) | 197 MB |  2.5 s |             |
 
 Memory depends on the number of distinct paths, clients and error groups, not on file size, because every table has a fixed capacity. When a table fills up, the report says its counts are approximate and by how much.
 
@@ -98,7 +98,7 @@ const report = buildReport([{ name: file.name, analysis }]);
 console.log(renderMarkdown(report));
 ```
 
-The core package has no dependencies and runs in browsers, workers and Node.js. See [docs/library.md](docs/library.md) and the [report schema](docs/report.schema.json).
+The core package depends only on [fflate](https://github.com/101arrowz/fflate) (gzip) and runs in browsers, workers and Node.js. See [docs/library.md](docs/library.md) and the [report schema](docs/report.schema.json).
 
 ## Documentation
 

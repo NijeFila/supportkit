@@ -1,12 +1,12 @@
 # Library API
 
-`@nijefila/supportkit-core` is the engine behind the CLI and the browser app. It is an ES module with no runtime dependencies and no Node.js built-ins, so the same code runs in browsers, Web Workers and Node.js 22 or later.
+`@nijefila/supportkit-core` is the engine behind the CLI and the browser app. It is an ES module with one dependency, fflate for gzip, and no Node.js built-ins, so the same code runs in browsers, Web Workers and Node.js 22 or later.
 
 The package is not on npm yet. Until it is, build it from this repository (`pnpm install && pnpm build`) and depend on `packages/core` by path, or install the tarball that `npm pack` creates there.
 
 ## Inputs
 
-Every analysis function takes a `ByteSource`: a `ReadableStream<Uint8Array>`, an async or sync iterable of `Uint8Array` (a Node.js `fs.ReadStream` works), a `Blob` or `File`, a `Uint8Array`, or a string. gzip is detected and decompressed with `DecompressionStream`.
+Every analysis function takes a `ByteSource`: a `ReadableStream<Uint8Array>`, an async or sync iterable of `Uint8Array` (a Node.js `fs.ReadStream` works), a `Blob` or `File`, a `Uint8Array`, or a string. gzip is detected from its magic bytes and decompressed with fflate, including files made of several gzip members.
 
 Common options:
 

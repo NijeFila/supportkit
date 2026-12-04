@@ -1,6 +1,6 @@
 # @nijefila/supportkit-core
 
-Streaming parsers and analysers for web-server access logs, error and application logs and HAR files, with crawler verification, redaction, reports and AI-assistant prompts. No runtime dependencies and no Node.js built-ins: the same code runs in browsers, Web Workers and Node.js 22 or later.
+Streaming parsers and analysers for web-server access logs, error and application logs and HAR files, with crawler verification, redaction, reports and AI-assistant prompts. One dependency (fflate, for gzip) and no Node.js built-ins: the same code runs in browsers, Web Workers and Node.js 22 or later.
 
 ```ts
 import { analyzeAccessLog, buildReport, renderMarkdown } from '@nijefila/supportkit-core';
