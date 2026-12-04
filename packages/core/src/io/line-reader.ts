@@ -1,6 +1,9 @@
-import { InputError, LimitExceededError, isAbortError, throwIfAborted } from '../errors.js';
+import { InputError, LimitExceededError, throwIfAborted } from '../errors.js';
 import { resolveLimits, type Limits } from '../limits.js';
-import { toChunks, toReadableStream, type ByteSource } from './source.js';
+import { Gunzip } from 'fflate';
+import { toChunks, type ByteSource } from './source.js';
+
+const GUNZIP_PIECE = 16 * 1024;
 
 export interface Progress {
   /** Bytes consumed from the source (compressed bytes for gzip input). */
@@ -147,31 +150,19 @@ export class LineReader {
   }
 
   private async *gunzip(compressed: AsyncIterable<Uint8Array>): AsyncGenerator<Uint8Array> {
-    const stream = toReadableStream(compressed[Symbol.asyncIterator]()).pipeThrough(
-      new DecompressionStream('gzip') as unknown as TransformStream<Uint8Array, Uint8Array>,
-    );
-    const reader = stream.getReader();
+    // fflate rather than DecompressionStream: runtimes disagree on whether DecompressionStream
+    // continues past the first gzip member (Node.js 22 does, 24.22 does not), and rotated logs
+    // joined with `cat a.gz b.gz` are common. fflate reads every member the same way everywhere
+    // and was as fast as the native decompressor in the benchmarks.
+    const output: Uint8Array[] = [];
+    const inflater = new Gunzip((chunk) => {
+      output.push(chunk);
+    });
     const { maxDecompressedBytes, maxCompressionRatio, ratioCheckAfterBytes } = this.limits;
-    try {
-      for (;;) {
-        let result: ReadableStreamReadResult<Uint8Array>;
-        try {
-          result = await reader.read();
-        } catch (error) {
-          if (
-            error instanceof InputError ||
-            error instanceof LimitExceededError ||
-            isAbortError(error)
-          ) {
-            throw error;
-          }
-          // Decompressors report truncated or corrupt data with an opaque TypeError. Whatever was
-          // decoded before that point is valid, so keep it and flag the input instead of failing.
-          this.stats.truncated = 'compressed-stream-ended-early';
-          return;
-        }
-        if (result.done) return;
-        this.stats.bytesOut += result.value.length;
+    const drain = (): Uint8Array[] => {
+      const chunks = output.splice(0);
+      for (const chunk of chunks) {
+        this.stats.bytesOut += chunk.length;
         if (this.stats.bytesOut > maxDecompressedBytes) {
           throw new LimitExceededError(
             'maxDecompressedBytes',
@@ -189,11 +180,31 @@ export class LineReader {
             `The compressed input expands more than ${maxCompressionRatio}× and was rejected as a possible decompression bomb.`,
           );
         }
-        yield result.value;
       }
-    } finally {
-      await reader.cancel().catch(() => undefined);
+      return chunks;
+    };
+    // Corrupt or truncated data, or bytes after the last member that are not another member.
+    // Whatever was decoded before that point is valid, so keep it and flag the input.
+    const push = (chunk: Uint8Array, final: boolean): boolean => {
+      try {
+        inflater.push(chunk, final);
+        return true;
+      } catch {
+        this.stats.truncated = 'compressed-stream-ended-early';
+        return false;
+      }
+    };
+    for await (const chunk of compressed) {
+      // Small pieces bound how much one push can expand before the limits above are checked:
+      // deflate expands at most about 1032 times, so 16 KiB yields at most about 16 MiB.
+      for (let offset = 0; offset < chunk.length; offset += GUNZIP_PIECE) {
+        const ok = push(chunk.subarray(offset, offset + GUNZIP_PIECE), false);
+        yield* drain();
+        if (!ok) return;
+      }
     }
+    push(new Uint8Array(0), true);
+    yield* drain();
   }
 
   private async *decode(bytes: AsyncIterable<Uint8Array>): AsyncGenerator<string> {

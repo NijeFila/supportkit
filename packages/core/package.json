@@ -47,5 +47,8 @@
     "directory": "packages/core"
   },
   "homepage": "https://github.com/NijeFila/supportkit#readme",
-  "bugs": "https://github.com/NijeFila/supportkit/issues"
+  "bugs": "https://github.com/NijeFila/supportkit/issues",
+  "dependencies": {
+    "fflate": "0.8.3"
+  }
 }

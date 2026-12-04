@@ -1,5 +1,5 @@
 import { gzipSync } from 'node:zlib';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LineReader, LimitExceededError, InputError } from '../src/index.js';
 
 const enc = new TextEncoder();
@@ -55,6 +55,47 @@ describe('LineReader', () => {
   it('reads concatenated gzip members as one stream', async () => {
     const gz = new Uint8Array([...gzipSync('a\n'), ...gzipSync('b\n')]);
     expect(await collect(new LineReader(gz))).toEqual(['a', 'b']);
+  });
+
+  it('reads every gzip member even where the runtime decompressor stops after the first', async () => {
+    // Node.js 24.22 and some browsers end DecompressionStream('gzip') after one member. Rotated
+    // logs joined with `cat a.gz b.gz` must still be read completely.
+    const Native = globalThis.DecompressionStream;
+    class FirstMemberOnly {
+      readable: ReadableStream<Uint8Array>;
+      writable: WritableStream<Uint8Array>;
+      constructor(format: CompressionFormat) {
+        const inner = new Native(format);
+        const writer = inner.writable.getWriter();
+        let sent = false;
+        this.writable = new WritableStream({
+          async write(chunk) {
+            if (sent) return;
+            sent = true;
+            const firstMember = gzipSync('a\n');
+            await writer.write(chunk.subarray(0, firstMember.length) as Uint8Array<ArrayBuffer>);
+          },
+          close: () => writer.close(),
+        });
+        this.readable = inner.readable;
+      }
+    }
+    vi.stubGlobal('DecompressionStream', FirstMemberOnly);
+    try {
+      const gz = new Uint8Array([...gzipSync('a\n'), ...gzipSync('b\n')]);
+      const reader = new LineReader(gz);
+      expect(await collect(reader)).toEqual(['a', 'b']);
+      expect(reader.stats.truncated).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('flags data after the last gzip member that is not another member', async () => {
+    const gz = new Uint8Array([...gzipSync('a\nb\n'), ...enc.encode('not gzip')]);
+    const reader = new LineReader(gz);
+    expect(await collect(reader)).toEqual(['a', 'b']);
+    expect(reader.stats.truncated).toBe('compressed-stream-ended-early');
   });
 
   it('keeps the lines read before a truncated gzip stream and flags the truncation', async () => {
