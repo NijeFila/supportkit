@@ -1,0 +1,61 @@
+name: Release
+
+# Runs when a version tag is pushed. Builds from the tag, attaches the browser app with a
+# checksum to the GitHub release, and publishes the npm packages with provenance when an
+# NPM_TOKEN secret is configured.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+      - name: Check versions match the tag
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          for p in packages/core packages/cli; do
+            v=$(node -p "require('./$p/package.json').version")
+            test "$v" = "$tag" || { echo "$p is $v, tag is $tag"; exit 1; }
+          done
+      - name: Release assets
+        run: |
+          mkdir -p release
+          cp apps/web/dist/index.html release/supportkit.html
+          (cd release && sha256sum supportkit.html > SHA256SUMS)
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=$(awk "/^## ${GITHUB_REF_NAME#v} /{flag=1;next}/^## /{flag=0}flag" CHANGELOG.md)
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" release/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" release/* --title "SupportKit ${GITHUB_REF_NAME#v}" --notes "$notes" --repo "$GITHUB_REPOSITORY"
+          fi
+      - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: 'true'
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then echo "NPM_TOKEN not set; skipping npm publish."; exit 0; fi
+          pnpm --filter @nijefila/supportkit-core publish --access public --no-git-checks
+          pnpm --filter @nijefila/supportkit publish --access public --no-git-checks

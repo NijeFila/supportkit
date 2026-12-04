@@ -10,3 +10,5 @@ bench/.data/
 *.log
 !packages/core/test/fixtures/**/*.log
 !fixtures/**/*.log
+packages/*/LICENSE
+packages/*/NOTICE

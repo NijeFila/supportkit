@@ -1,7 +1,8 @@
-dist
-coverage
-pnpm-lock.yaml
-packages/core/test/fixtures
-packages/core/src/crawlers/data
 bench/results
+coverage
+dist
+docs/findings.md
 fixtures/
+packages/core/src/crawlers/data
+packages/core/test/fixtures
+pnpm-lock.yaml
