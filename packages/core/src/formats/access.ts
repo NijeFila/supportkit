@@ -16,7 +16,12 @@ export const ACCESS_FORMATS: readonly AccessFormat[] = [
   }),
   compileAccessPattern(
     '$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent" "$http_x_forwarded_for"',
-    { id: 'nginx-main', label: 'nginx "main" (combined + X-Forwarded-For)', allowTail: true, specificity: 21 },
+    {
+      id: 'nginx-main',
+      label: 'nginx "main" (combined + X-Forwarded-For)',
+      allowTail: true,
+      specificity: 21,
+    },
   ),
   compileAccessPattern(`%v:%p ${COMBINED.replace('%b', '%O')}`, {
     id: 'vhost-combined',

@@ -1,6 +1,10 @@
 import type { Classification, CrawlerIdentity, UnverifiedReason } from '../crawlers/classify.js';
 import type { RangeDatasetInfo } from '../crawlers/ranges.js';
-import { REGISTRY_VERSION, type CrawlerCategory, type CrawlerDefinition } from '../crawlers/registry.js';
+import {
+  REGISTRY_VERSION,
+  type CrawlerCategory,
+  type CrawlerDefinition,
+} from '../crawlers/registry.js';
 import type { AccessRecord } from '../formats/types.js';
 import { TimeSeries, type SeriesJSON } from '../stats/time-series.js';
 import { TopCounter } from '../stats/top-counter.js';
@@ -96,8 +100,18 @@ function bump(stats: SpecialFileStats, status: number | undefined): void {
 export class CrawlerAggregator {
   private readonly byId = new Map<string, CrawlerAgg>();
   private readonly totals: CrawlerSummary['totals'] = {
-    requests: 0, crawler: 0, verified: 0, mismatch: 0, unverified: 0, browser: 0, tool: 0,
-    scanner: 0, monitoring: 0, unknownBot: 0, empty: 0, other: 0,
+    requests: 0,
+    crawler: 0,
+    verified: 0,
+    mismatch: 0,
+    unverified: 0,
+    browser: 0,
+    tool: 0,
+    scanner: 0,
+    monitoring: 0,
+    unknownBot: 0,
+    empty: 0,
+    other: 0,
   };
   private readonly unknownBots = new TopCounter<null>(500, () => null);
   private readonly tools = new TopCounter<null>(200, () => null);
@@ -115,7 +129,12 @@ export class CrawlerAggregator {
     private readonly maxTimeBuckets: number,
   ) {}
 
-  add(record: AccessRecord, cls: Classification, path: string, special: SpecialFile | undefined): void {
+  add(
+    record: AccessRecord,
+    cls: Classification,
+    path: string,
+    special: SpecialFile | undefined,
+  ): void {
     this.totals.requests++;
     if (special) {
       bump(this.special[special], record.status);
@@ -209,7 +228,12 @@ export class CrawlerAggregator {
         bytes: agg.bytes,
         ...(agg.first !== undefined ? { firstSeen: agg.first, lastSeen: agg.last } : {}),
         paths: agg.paths.entries(top).map(({ key, count }) => ({ key, count })),
-        failedPaths: agg.failed.entries(top).map(({ key, count, value }) => ({ key, count, statuses: { ...value.statuses }, automated: value.automated })),
+        failedPaths: agg.failed.entries(top).map(({ key, count, value }) => ({
+          key,
+          count,
+          statuses: { ...value.statuses },
+          automated: value.automated,
+        })),
         timeline: agg.timeline.toJSON(),
         mismatchClients: agg.mismatchClients.entries(20).map(({ key, count }) => ({ key, count })),
         special: structuredClone(agg.special),

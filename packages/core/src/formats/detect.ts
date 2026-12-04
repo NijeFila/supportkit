@@ -91,7 +91,10 @@ export function detectFormat(sample: readonly string[], options: DetectOptions =
   const best = scored[0];
   const sampleLines = sample.filter((l) => l.trim()).length;
   if (!best || best.score.matched === 0 || best.score.ratio < MIN_DETECTION_RATIO) {
-    const hint = best && best.score.matched > 0 ? ` Closest match: ${best.format.label} (${Math.round(best.score.ratio * 100)}% of sample lines).` : '';
+    const hint =
+      best && best.score.matched > 0
+        ? ` Closest match: ${best.format.label} (${Math.round(best.score.ratio * 100)}% of sample lines).`
+        : '';
     throw new InputError(
       'unsupported-format',
       `The log format was not recognised.${hint} Choose a format explicitly or describe it with a LogFormat / log_format pattern.`,
@@ -128,11 +131,20 @@ export function resolveFormat(
     const format =
       id === 'json-events'
         ? jsonEventFormat(sample, mapping)
-        : (jsonAccessFormat(sample, mapping) ?? (id === 'json' ? jsonEventFormat(sample, mapping) : undefined));
+        : (jsonAccessFormat(sample, mapping) ??
+          (id === 'json' ? jsonEventFormat(sample, mapping) : undefined));
     if (!format) {
-      throw new InputError('unsupported-format', `The sample does not look like a ${id === 'json-events' ? 'JSON application' : 'JSON'} log.`, id);
+      throw new InputError(
+        'unsupported-format',
+        `The sample does not look like a ${id === 'json-events' ? 'JSON application' : 'JSON'} log.`,
+        id,
+      );
     }
     return format;
   }
-  throw new InputError('invalid-option', `Unknown format "${id}". Known formats: ${FORMAT_IDS.join(', ')}.`, id);
+  throw new InputError(
+    'invalid-option',
+    `Unknown format "${id}". Known formats: ${FORMAT_IDS.join(', ')}.`,
+    id,
+  );
 }

@@ -24,7 +24,8 @@ describe('nginx error log', () => {
       level: 'error',
       levelLabel: 'error',
       source: 'nginx',
-      message: 'upstream timed out (110: Connection timed out) while reading response header from upstream',
+      message:
+        'upstream timed out (110: Connection timed out) while reading response header from upstream',
       client: '203.0.113.9',
       request: 'GET /api/report HTTP/1.1',
       upstream: 'fastcgi://unix:/run/php/php8.3-fpm.sock:',
@@ -33,7 +34,9 @@ describe('nginx error log', () => {
   });
 
   it('maps nginx severities and lifts PHP messages passed through FastCGI', () => {
-    expect(eventFormat('nginx-error').parse('2024/03/05 10:11:12 [crit] 1#1: open() "/x" failed')?.level).toBe('fatal');
+    expect(
+      eventFormat('nginx-error').parse('2024/03/05 10:11:12 [crit] 1#1: open() "/x" failed')?.level,
+    ).toBe('fatal');
     const php = eventFormat('nginx-error').parse(
       '2024/03/05 10:11:12 [error] 99#99: *1 FastCGI sent in stderr: "PHP message: PHP Fatal error:  Uncaught Error: Call to undefined function mysql_connect() in /var/www/html/db.php:3" while reading response header from upstream, client: 203.0.113.9, server: _, request: "GET / HTTP/1.1"',
     );
@@ -60,7 +63,8 @@ describe('Apache error log', () => {
       source: 'apache:core',
       code: 'AH00124',
       client: '203.0.113.9',
-      message: 'Request exceeded the limit of 10 internal redirects due to probable configuration error.',
+      message:
+        'Request exceeded the limit of 10 internal redirects due to probable configuration error.',
     });
   });
 
@@ -69,7 +73,11 @@ describe('Apache error log', () => {
       eventFormat('apache-error').parse(
         '[Tue Mar 05 10:11:12 2024] [error] [client 203.0.113.9] File does not exist: /var/www/html/favicon.ico',
       ),
-    ).toMatchObject({ level: 'error', client: '203.0.113.9', message: 'File does not exist: /var/www/html/favicon.ico' });
+    ).toMatchObject({
+      level: 'error',
+      client: '203.0.113.9',
+      message: 'File does not exist: /var/www/html/favicon.ico',
+    });
   });
 });
 
@@ -93,7 +101,12 @@ describe('PHP error log', () => {
       file: '/var/www/app/src/Job.php',
       line: 42,
       message: 'Uncaught Exception: boom',
-      detail: ['Stack trace:', '#0 /var/www/app/run.php(10): Job->run()', '#1 {main}', '  thrown in /var/www/app/src/Job.php on line 42'],
+      detail: [
+        'Stack trace:',
+        '#0 /var/www/app/run.php(10): Job->run()',
+        '#1 {main}',
+        '  thrown in /var/www/app/src/Job.php on line 42',
+      ],
       time: { zone: 'named', offset: 0 },
       zoneName: 'UTC',
     });
@@ -120,17 +133,27 @@ describe('PHP error log', () => {
   });
 
   it('classifies PHP message severities', () => {
-    expect(parsePhpMessage('PHP Deprecated:  Creation of dynamic property A::$b is deprecated in /a.php on line 3')).toMatchObject({
+    expect(
+      parsePhpMessage(
+        'PHP Deprecated:  Creation of dynamic property A::$b is deprecated in /a.php on line 3',
+      ),
+    ).toMatchObject({
       level: 'notice',
       levelLabel: 'PHP Deprecated',
       line: 3,
     });
-    expect(parsePhpMessage('PHP Parse error:  syntax error, unexpected token "}" in /a.php on line 9')?.level).toBe('fatal');
+    expect(
+      parsePhpMessage('PHP Parse error:  syntax error, unexpected token "}" in /a.php on line 9')
+        ?.level,
+    ).toBe('fatal');
     expect(parsePhpMessage('not php')).toBeUndefined();
   });
 
   it('limits stack traces to maxRecordLines and counts what it dropped', () => {
-    const lines = ['[05-Mar-2024 10:11:12 UTC] PHP Fatal error:  Uncaught Exception: deep in /a.php:1', 'Stack trace:'];
+    const lines = [
+      '[05-Mar-2024 10:11:12 UTC] PHP Fatal error:  Uncaught Exception: deep in /a.php:1',
+      'Stack trace:',
+    ];
     for (let i = 0; i < 120; i++) lines.push(`#${i} /a.php(${i}): f()`);
     const { records } = assemble('php', lines.join('\n'));
     expect(records[0]?.detail).toHaveLength(50);
@@ -138,7 +161,10 @@ describe('PHP error log', () => {
   });
 
   it('counts orphan continuation lines before the first entry as invalid', () => {
-    const { records, stats } = assemble('php', '#3 {main}\n[05-Mar-2024 10:11:12 UTC] PHP Notice:  x in /a.php on line 1');
+    const { records, stats } = assemble(
+      'php',
+      '#3 {main}\n[05-Mar-2024 10:11:12 UTC] PHP Notice:  x in /a.php on line 1',
+    );
     expect(records).toHaveLength(1);
     expect(stats.invalid).toBe(1);
   });
@@ -156,24 +182,40 @@ describe('plain-text application logs', () => {
       ].join('\n'),
     );
     expect(records).toHaveLength(2);
-    expect(records[0]).toMatchObject({ level: 'error', source: 'production', time: { zone: 'floating' } });
+    expect(records[0]).toMatchObject({
+      level: 'error',
+      source: 'production',
+      time: { zone: 'floating' },
+    });
     expect(records[0]?.detail).toHaveLength(2);
     expect(records[1]?.level).toBe('info');
   });
 
   it('parses logback, Python, Rails and Go style lines', () => {
     const format = eventFormat('app-text');
-    expect(format.parse('2024-03-05 10:11:12,345 ERROR [main] com.example.Billing - Payment failed: timeout')).toMatchObject({
+    expect(
+      format.parse(
+        '2024-03-05 10:11:12,345 ERROR [main] com.example.Billing - Payment failed: timeout',
+      ),
+    ).toMatchObject({
       level: 'error',
       message: '[main] com.example.Billing - Payment failed: timeout',
       time: { ms: Date.UTC(2024, 2, 5, 10, 11, 12, 345), zone: 'floating' },
     });
-    expect(format.parse('2024-03-05 10:11:12,345 - app.worker - WARNING - Retrying job 42')?.level).toBe('warning');
-    expect(format.parse('E, [2024-03-05T10:11:12.123456 #4242] ERROR -- : ActionView::Template::Error (undefined method)')).toMatchObject({
+    expect(
+      format.parse('2024-03-05 10:11:12,345 - app.worker - WARNING - Retrying job 42')?.level,
+    ).toBe('warning');
+    expect(
+      format.parse(
+        'E, [2024-03-05T10:11:12.123456 #4242] ERROR -- : ActionView::Template::Error (undefined method)',
+      ),
+    ).toMatchObject({
       level: 'error',
       message: 'ActionView::Template::Error (undefined method)',
     });
-    expect(format.parse('2024/03/05 10:11:12 http: panic serving 10.0.0.1:1234: runtime error')).toMatchObject({
+    expect(
+      format.parse('2024/03/05 10:11:12 http: panic serving 10.0.0.1:1234: runtime error'),
+    ).toMatchObject({
       level: 'unknown',
       message: 'http: panic serving 10.0.0.1:1234: runtime error',
     });

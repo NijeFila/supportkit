@@ -17,8 +17,12 @@ const SECRETS = {
 describe('sha256', () => {
   it('matches the standard test vectors', () => {
     expect(sha256Hex('')).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
-    expect(sha256Hex('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
-    expect(sha256Hex('a'.repeat(1000))).toBe('41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3');
+    expect(sha256Hex('abc')).toBe(
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+    );
+    expect(sha256Hex('a'.repeat(1000))).toBe(
+      '41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3',
+    );
     // RFC 4231 test case 2
     expect(hmacSha256Hex(new TextEncoder().encode('Jefe'), 'what do ya want for nothing?')).toBe(
       '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843',
@@ -38,14 +42,20 @@ describe('Redactor.text', () => {
   });
 
   it('removes values of credential-bearing keys in key=value and JSON forms', () => {
-    expect(r.text('login failed password=hunter2 user=bob')).toBe('login failed password=[redacted] user=bob');
+    expect(r.text('login failed password=hunter2 user=bob')).toBe(
+      'login failed password=[redacted] user=bob',
+    );
     expect(r.text('{"api_key": "abc123", "page": 2}')).toBe('{"api_key": "[redacted]", "page": 2}');
     expect(r.text('Authorization: Bearer abc.def.ghi')).toBe('Authorization: Bearer [redacted]');
-    expect(r.text("PHPSESSID=8f3k2l1m0n9b8v7c6x5z; theme=dark")).toBe('PHPSESSID=[redacted]; theme=dark');
+    expect(r.text('PHPSESSID=8f3k2l1m0n9b8v7c6x5z; theme=dark')).toBe(
+      'PHPSESSID=[redacted]; theme=dark',
+    );
   });
 
   it('redacts private keys, card numbers and emails', () => {
-    expect(r.text('-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----')).toBe('[private-key]');
+    expect(r.text('-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----')).toBe(
+      '[private-key]',
+    );
     expect(r.text('card 4111 1111 1111 1111 ok')).toBe('card [card] ok');
     expect(r.text('order 4111111111111112 ok')).toBe('order 4111111111111112 ok');
     expect(r.text('mail jane.doe@example.com now')).toBe('mail [email] now');
@@ -53,7 +63,11 @@ describe('Redactor.text', () => {
   });
 
   it('sanitizes URLs and request targets inside text', () => {
-    expect(r.text('fetch https://bob:pw@api.example.com/v1/reset/9f86d081884c7d659a2feaa0c55ad015?token=abc&lang=en#access_token=xyz failed')).toBe(
+    expect(
+      r.text(
+        'fetch https://bob:pw@api.example.com/v1/reset/9f86d081884c7d659a2feaa0c55ad015?token=abc&lang=en#access_token=xyz failed',
+      ),
+    ).toBe(
       'fetch https://api.example.com/v1/reset/[token]?token=[redacted]&lang=[redacted]#[redacted] failed',
     );
     expect(r.text('request: "GET /download?file=report.pdf&sig=abcdef HTTP/1.1"')).toBe(
@@ -63,11 +77,15 @@ describe('Redactor.text', () => {
 
   it('keeps allowlisted query values', () => {
     const allow = new Redactor({ queryAllowlist: ['page', 'lang'] });
-    expect(allow.url('https://x.example/s?q=secret&page=2&lang=sr')).toBe('https://x.example/s?q=[redacted]&page=2&lang=sr');
+    expect(allow.url('https://x.example/s?q=secret&page=2&lang=sr')).toBe(
+      'https://x.example/s?q=[redacted]&page=2&lang=sr',
+    );
   });
 
   it('redacts user names in filesystem paths', () => {
-    expect(r.text('in /home/jdoe/domains/example.com/public_html/index.php')).toBe('in /home/[user]/domains/example.com/public_html/index.php');
+    expect(r.text('in /home/jdoe/domains/example.com/public_html/index.php')).toBe(
+      'in /home/[user]/domains/example.com/public_html/index.php',
+    );
     expect(r.text('C:\\Users\\Jane\\AppData\\x.log')).toBe('C:\\Users\\[user]\\AppData\\x.log');
     expect(r.text('/Users/jane/Projects/app/src/x.ts')).toBe('/Users/[user]/Projects/app/src/x.ts');
   });
@@ -93,11 +111,15 @@ describe('IP handling', () => {
     const t = new Redactor({ ip: 'truncate' });
     expect(t.ip('203.0.113.9')).toBe('203.0.113.0/24');
     expect(t.ip('2001:db8:1234:5678::1')).toBe('2001:db8:1234::/48');
-    expect(t.text('client 198.51.100.77 and 2001:db8:abcd:12::9')).toBe('client 198.51.100.0/24 and 2001:db8:abcd::/48');
+    expect(t.text('client 198.51.100.77 and 2001:db8:abcd:12::9')).toBe(
+      'client 198.51.100.0/24 and 2001:db8:abcd::/48',
+    );
   });
 
   it('leaves version numbers and times alone', () => {
-    expect(new Redactor({ ip: 'remove' }).text('nginx/1.25.3 at 10:11:12 version 3.2.1.0')).toBe('nginx/1.25.3 at 10:11:12 version 3.2.1.0');
+    expect(new Redactor({ ip: 'remove' }).text('nginx/1.25.3 at 10:11:12 version 3.2.1.0')).toBe(
+      'nginx/1.25.3 at 10:11:12 version 3.2.1.0',
+    );
   });
 });
 
@@ -107,14 +129,24 @@ describe('sanitizeHar', () => {
       version: '1.2',
       creator: { name: 'test', version: '1' },
       comment: 'free text with jane@example.com',
-      pages: [{ id: 'p1', title: 'https://shop.example/account?session=abc', startedDateTime: '2024-03-05T10:00:00.000Z', pageTimings: { onLoad: 10 } }],
+      pages: [
+        {
+          id: 'p1',
+          title: 'https://shop.example/account?session=abc',
+          startedDateTime: '2024-03-05T10:00:00.000Z',
+          pageTimings: { onLoad: 10 },
+        },
+      ],
       entries: [
         {
           pageref: 'p1',
           startedDateTime: '2024-03-05T10:00:00.000Z',
           time: 50,
           serverIPAddress: '203.0.113.9',
-          _initiator: { type: 'script', stack: { callFrames: [{ url: 'https://shop.example/app.js?v=1' }] } },
+          _initiator: {
+            type: 'script',
+            stack: { callFrames: [{ url: 'https://shop.example/app.js?v=1' }] },
+          },
           _webSocketMessages: [{ data: 'secret frame' }],
           request: {
             method: 'POST',
@@ -142,7 +174,12 @@ describe('sanitizeHar', () => {
               { name: 'Location', value: 'https://shop.example/next?code=xyz' },
             ],
             cookies: [{ name: 'sid', value: '456', httpOnly: true }],
-            content: { size: 30, mimeType: 'application/json', text: '{"token":"t-123"}', encoding: 'base64' },
+            content: {
+              size: 30,
+              mimeType: 'application/json',
+              text: '{"token":"t-123"}',
+              encoding: 'base64',
+            },
             redirectURL: '',
             headersSize: 200,
             bodySize: 30,
@@ -158,7 +195,19 @@ describe('sanitizeHar', () => {
     const redactor = new Redactor({ ip: 'remove' });
     const out = sanitizeHar(har, redactor);
     const text = JSON.stringify(out);
-    for (const leak of ['hunter2', 't-123', 'abc.def', 'sid=123', '456', 'secret frame', 'jane@example.com', 'session=abc', 'code=xyz', '203.0.113.9', 'opaque']) {
+    for (const leak of [
+      'hunter2',
+      't-123',
+      'abc.def',
+      'sid=123',
+      '456',
+      'secret frame',
+      'jane@example.com',
+      'session=abc',
+      'code=xyz',
+      '203.0.113.9',
+      'opaque',
+    ]) {
       expect(text, leak).not.toContain(leak);
     }
     const entry = out.log.entries[0]!;

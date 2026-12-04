@@ -3,3 +3,5 @@
 *.gz binary
 *.woff2 binary
 *.har text eol=lf
+# Generated test inputs are byte-exact (one of them has CRLF line endings on purpose).
+fixtures/** -text

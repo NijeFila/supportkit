@@ -7,7 +7,11 @@ import type { ByteSource } from './source.js';
  * Reads a whole (possibly gzip-compressed) text document, for formats such as HAR that must be
  * parsed as one JSON value. The size is capped at `maxBytes` characters.
  */
-export async function readText(source: ByteSource, maxBytes: number, options: LineReaderOptions = {}): Promise<string> {
+export async function readText(
+  source: ByteSource,
+  maxBytes: number,
+  options: LineReaderOptions = {},
+): Promise<string> {
   const limits = resolveLimits(options.limits);
   const reader = new LineReader(source, {
     ...options,
@@ -20,7 +24,11 @@ export async function readText(source: ByteSource, maxBytes: number, options: Li
   const parts: string[] = [];
   let size = 0;
   const tooLarge = () =>
-    new LimitExceededError('maxHarBytes', maxBytes, `The document is larger than the configured limit of ${maxBytes} bytes.`);
+    new LimitExceededError(
+      'maxHarBytes',
+      maxBytes,
+      `The document is larger than the configured limit of ${maxBytes} bytes.`,
+    );
   try {
     for await (const batch of reader.batches()) {
       for (const line of batch.lines) {
@@ -31,7 +39,8 @@ export async function readText(source: ByteSource, maxBytes: number, options: Li
       }
     }
   } catch (error) {
-    if (error instanceof LimitExceededError && error.limit === 'maxDecompressedBytes') throw tooLarge();
+    if (error instanceof LimitExceededError && error.limit === 'maxDecompressedBytes')
+      throw tooLarge();
     throw error;
   }
   return parts.join('\n');

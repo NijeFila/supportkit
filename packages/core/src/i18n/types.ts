@@ -26,16 +26,63 @@ export interface Catalog {
   labels: {
     severity: Record<'critical' | 'warning' | 'info', string>;
     report: Record<
-      | 'title' | 'generated' | 'input' | 'format' | 'detected' | 'chosen' | 'timeRange' | 'coverage'
-      | 'metrics' | 'findings' | 'observed' | 'causes' | 'checks' | 'evidence' | 'limitations'
-      | 'redaction' | 'notAnonymous' | 'noFindings' | 'records' | 'lines' | 'invalid' | 'skipped'
-      | 'oversized' | 'timeZone' | 'requests' | 'errors' | 'crawlers' | 'har' | 'references'
-      | 'unverified' | 'hypotheses' | 'topPaths' | 'statusCodes' | 'groups' | 'count' | 'path'
-      | 'share' | 'firstSeen' | 'lastSeen' | 'crawler' | 'verified' | 'mismatch' | 'url' | 'status'
-      | 'level' | 'message' | 'timing' | 'size' | 'type' | 'durations' | 'example',
+      | 'title'
+      | 'generated'
+      | 'input'
+      | 'format'
+      | 'detected'
+      | 'chosen'
+      | 'timeRange'
+      | 'coverage'
+      | 'metrics'
+      | 'findings'
+      | 'observed'
+      | 'causes'
+      | 'checks'
+      | 'evidence'
+      | 'limitations'
+      | 'redaction'
+      | 'notAnonymous'
+      | 'noFindings'
+      | 'records'
+      | 'lines'
+      | 'invalid'
+      | 'skipped'
+      | 'oversized'
+      | 'timeZone'
+      | 'requests'
+      | 'errors'
+      | 'crawlers'
+      | 'har'
+      | 'references'
+      | 'unverified'
+      | 'hypotheses'
+      | 'topPaths'
+      | 'errorPaths'
+      | 'statusCodes'
+      | 'groups'
+      | 'count'
+      | 'path'
+      | 'share'
+      | 'firstSeen'
+      | 'lastSeen'
+      | 'crawler'
+      | 'verified'
+      | 'mismatch'
+      | 'url'
+      | 'status'
+      | 'level'
+      | 'message'
+      | 'timing'
+      | 'size'
+      | 'type'
+      | 'durations'
+      | 'example',
       string
     >;
     metrics: Record<string, string>;
+    /** Names of evidence detail keys (waitMs, share, …). */
+    detail: Record<string, string>;
   };
   /** Sentences for coverage and limitations. */
   notes: Record<string, (p: Params, f: Formatter) => string>;

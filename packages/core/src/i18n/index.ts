@@ -26,7 +26,12 @@ export function findingText(locale: Locale, id: string, params: Params): Finding
   if (id.startsWith('errors.rule.')) {
     const rule = ruleText(locale, id.slice('errors.rule.'.length), params);
     const observed = (cat.notes['rule-observed'] ?? en.notes['rule-observed']!)(params, f);
-    return { title: rule?.title ?? id, observed, causes: rule?.causes ?? [], checks: rule?.checks ?? [] };
+    return {
+      title: rule?.title ?? id,
+      observed,
+      causes: rule?.causes ?? [],
+      checks: rule?.checks ?? [],
+    };
   }
   const fn = cat.findings[id] ?? en.findings[id];
   return fn ? fn(params, f) : { title: id, observed: '' };

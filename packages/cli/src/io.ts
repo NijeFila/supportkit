@@ -25,7 +25,8 @@ export function resolveInputs(files: string[], stdin: NodeJS.ReadStream): InputF
       return {
         name: 'stdin',
         open() {
-          if (consumed) throw new UsageError('Standard input cannot be read twice; save it to a file first.');
+          if (consumed)
+            throw new UsageError('Standard input cannot be read twice; save it to a file first.');
           consumed = true;
           return stdin;
         },
@@ -35,7 +36,12 @@ export function resolveInputs(files: string[], stdin: NodeJS.ReadStream): InputF
     if (!existsSync(path)) throw new UsageError(`File not found: ${name}`);
     const stat = statSync(path);
     if (!stat.isFile()) throw new UsageError(`Not a file: ${name}`);
-    return { name, path, size: stat.size, open: () => createReadStream(path, { highWaterMark: 256 * 1024 }) };
+    return {
+      name,
+      path,
+      size: stat.size,
+      open: () => createReadStream(path, { highWaterMark: 256 * 1024 }),
+    };
   });
 }
 
@@ -51,18 +57,23 @@ export async function writeOutput(
   stdout: NodeJS.WriteStream,
 ): Promise<void> {
   if (!output || output === '-') {
-    await new Promise<void>((done, fail) => stdout.write(text, (error) => (error ? fail(error) : done())));
+    await new Promise<void>((done, fail) =>
+      stdout.write(text, (error) => (error ? fail(error) : done())),
+    );
     return;
   }
   const target = resolve(output);
   const real = existsSync(target) ? realpathSync(target) : target;
   for (const input of inputs) {
     if (input.path && realpathSync(input.path) === real) {
-      throw new UsageError('The output file is one of the input files. SupportKit never modifies its input; choose another name.');
+      throw new UsageError(
+        'The output file is one of the input files. SupportKit never modifies its input; choose another name.',
+      );
     }
   }
   const handle = await open(target, force ? 'w' : 'wx').catch((error: NodeJS.ErrnoException) => {
-    if (error.code === 'EEXIST') throw new UsageError(`${output} already exists. Use --force to replace it.`);
+    if (error.code === 'EEXIST')
+      throw new UsageError(`${output} already exists. Use --force to replace it.`);
     throw error;
   });
   try {

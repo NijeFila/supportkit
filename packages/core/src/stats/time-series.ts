@@ -4,7 +4,16 @@ const DAY = 24 * HOUR;
 
 /** Bucket widths tried in order when a series needs more buckets than allowed. */
 export const BUCKET_WIDTHS = [
-  MINUTE, 5 * MINUTE, 15 * MINUTE, 30 * MINUTE, HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 7 * DAY,
+  MINUTE,
+  5 * MINUTE,
+  15 * MINUTE,
+  30 * MINUTE,
+  HOUR,
+  3 * HOUR,
+  6 * HOUR,
+  12 * HOUR,
+  DAY,
+  7 * DAY,
 ];
 
 export interface SeriesBucket<K extends string> {
@@ -100,7 +109,10 @@ export class TimeSeries<K extends string> {
     return {
       bucketMs: this.width,
       fields: [...this.fields],
-      buckets: keys.map((key) => ({ start: key * this.width, values: this.toValues(this.buckets.get(key)!) })),
+      buckets: keys.map((key) => ({
+        start: key * this.width,
+        values: this.toValues(this.buckets.get(key)!),
+      })),
     };
   }
 
@@ -125,7 +137,12 @@ export function densify<K extends string>(series: SeriesJSON<K>, cap = 10_000): 
   const byStart = new Map(buckets.map((b) => [b.start, b]));
   const out: SeriesBucket<K>[] = [];
   for (let start = first; start <= last; start += bucketMs) {
-    out.push(byStart.get(start) ?? { start, values: Object.fromEntries(fields.map((f) => [f, 0])) as Record<K, number> });
+    out.push(
+      byStart.get(start) ?? {
+        start,
+        values: Object.fromEntries(fields.map((f) => [f, 0])) as Record<K, number>,
+      },
+    );
   }
   return out;
 }
@@ -151,7 +168,10 @@ function median(values: number[]): number {
  * and exceeds the median by six robust deviations (scaled MAD, floored at √median and 1, so a
  * mostly-zero series still needs a real burst). Adjacent burst buckets are merged.
  */
-export function findSpikes(values: readonly number[], options: { minCount: number; sensitivity?: number }): Spike[] {
+export function findSpikes(
+  values: readonly number[],
+  options: { minCount: number; sensitivity?: number },
+): Spike[] {
   if (values.length < 4) return [];
   const base = median(values as number[]);
   const mad = median(values.map((v) => Math.abs(v - base)));

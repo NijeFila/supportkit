@@ -28,14 +28,18 @@ function parseV6(text: string): bigint | undefined {
   if (halves.length > 2) return undefined;
   const head = halves[0] ? halves[0].split(':') : [];
   const rest = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
-  const groups = halves.length === 2 ? [...head, ...Array(8 - head.length - rest.length).fill('0'), ...rest] : head;
-  if (groups.length !== 8 || (halves.length === 2 && head.length + rest.length > 7)) return undefined;
+  const groups =
+    halves.length === 2
+      ? [...head, ...Array(8 - head.length - rest.length).fill('0'), ...rest]
+      : head;
+  if (groups.length !== 8 || (halves.length === 2 && head.length + rest.length > 7))
+    return undefined;
   let value = 0n;
   for (const group of groups) {
     if (!/^[0-9a-fA-F]{1,4}$/.test(group)) return undefined;
     value = (value << 16n) | BigInt(parseInt(group, 16));
   }
-  if (tail.length) value = (value >> 32n << 32n) | (BigInt(tail[0]!) << 16n) | BigInt(tail[1]!);
+  if (tail.length) value = ((value >> 32n) << 32n) | (BigInt(tail[0]!) << 16n) | BigInt(tail[1]!);
   return value;
 }
 
@@ -75,8 +79,12 @@ export function isPrivateIp(ip: ParsedIp): boolean {
   if (ip.version === 4) {
     const v = ip.value;
     return (
-      inV4(v, '10.0.0.0', 8) || inV4(v, '172.16.0.0', 12) || inV4(v, '192.168.0.0', 16) ||
-      inV4(v, '127.0.0.0', 8) || inV4(v, '169.254.0.0', 16) || inV4(v, '100.64.0.0', 10)
+      inV4(v, '10.0.0.0', 8) ||
+      inV4(v, '172.16.0.0', 12) ||
+      inV4(v, '192.168.0.0', 16) ||
+      inV4(v, '127.0.0.0', 8) ||
+      inV4(v, '169.254.0.0', 16) ||
+      inV4(v, '100.64.0.0', 10)
     );
   }
   const v = ip.value;
@@ -84,7 +92,12 @@ export function isPrivateIp(ip: ParsedIp): boolean {
 }
 
 /** Inclusive numeric range covered by a CIDR prefix (a bare address is a /32 or /128). */
-export function prefixRange(prefix: string): { version: 4; start: number; end: number } | { version: 6; start: bigint; end: bigint } | undefined {
+export function prefixRange(
+  prefix: string,
+):
+  | { version: 4; start: number; end: number }
+  | { version: 6; start: bigint; end: bigint }
+  | undefined {
   const [address, bitsText] = prefix.split('/');
   const ip = parseIp(address ?? '');
   if (!ip) return undefined;

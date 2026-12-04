@@ -136,7 +136,8 @@ export class CompactHistogram {
 
   add(ms: number): void {
     if (!(ms >= 0)) return;
-    const index = ms <= 1 ? 0 : Math.min(COMPACT_BUCKETS - 1, Math.ceil(Math.log(ms) / LOG_COMPACT));
+    const index =
+      ms <= 1 ? 0 : Math.min(COMPACT_BUCKETS - 1, Math.ceil(Math.log(ms) / LOG_COMPACT));
     this.counts[index]!++;
     this.count++;
   }

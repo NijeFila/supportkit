@@ -72,7 +72,9 @@ describe('LineReader', () => {
       limits: { maxCompressionRatio: 100, ratioCheckAfterBytes: 1024 * 1024 },
     });
     await expect(collect(reader)).rejects.toBeInstanceOf(LimitExceededError);
-    await expect(collect(new LineReader(bomb, { limits: { maxCompressionRatio: 100 } }))).rejects.toMatchObject({
+    await expect(
+      collect(new LineReader(bomb, { limits: { maxCompressionRatio: 100 } })),
+    ).rejects.toMatchObject({
       limit: 'maxCompressionRatio',
     });
   });

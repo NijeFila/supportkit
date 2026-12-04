@@ -36,14 +36,16 @@ describe('built-in access formats', () => {
     const record = accessFormat('nginx-main').parse(
       '10.0.0.5 - - [10/Oct/2024:13:55:36 +0000] "POST /api/login HTTP/2.0" 401 52 "-" "curl/8.5.0" "198.51.100.7, 10.0.0.1"',
     );
-    expect(record).toMatchObject({ status: 401, forwardedFor: '198.51.100.7, 10.0.0.1', userAgent: 'curl/8.5.0' });
+    expect(record).toMatchObject({
+      status: 401,
+      forwardedFor: '198.51.100.7, 10.0.0.1',
+      userAgent: 'curl/8.5.0',
+    });
     expect(record?.referer).toBeUndefined();
   });
 
   it('parses Debian vhost_combined lines', () => {
-    const record = accessFormat('vhost-combined').parse(
-      `shop.example.com:443 ${combinedLine}`,
-    );
+    const record = accessFormat('vhost-combined').parse(`shop.example.com:443 ${combinedLine}`);
     expect(record).toMatchObject({ host: 'shop.example.com', status: 200, client: '203.0.113.9' });
   });
 
@@ -78,12 +80,21 @@ describe('built-in access formats', () => {
   });
 
   it('rejects lines with impossible timestamps or statuses', () => {
-    expect(accessFormat('combined').parse(combinedLine.replace('10/Oct', '32/Oct'))).toBeUndefined();
-    expect(accessFormat('combined').parse(combinedLine.replace('" 200 ', '" 2000 '))).toBeUndefined();
+    expect(
+      accessFormat('combined').parse(combinedLine.replace('10/Oct', '32/Oct')),
+    ).toBeUndefined();
+    expect(
+      accessFormat('combined').parse(combinedLine.replace('" 200 ', '" 2000 ')),
+    ).toBeUndefined();
   });
 
   it('lists every built-in format with a stable id', () => {
-    expect(ACCESS_FORMATS.map((f) => f.id)).toEqual(['combined', 'nginx-main', 'vhost-combined', 'common']);
+    expect(ACCESS_FORMATS.map((f) => f.id)).toEqual([
+      'combined',
+      'nginx-main',
+      'vhost-combined',
+      'common',
+    ]);
   });
 });
 
@@ -98,13 +109,19 @@ describe('custom access patterns', () => {
   });
 
   it('compiles an nginx log_format directive copied from a config file', () => {
-    const format = compileAccessPattern(`log_format timed '$remote_addr - $remote_user [$time_local] '
+    const format =
+      compileAccessPattern(`log_format timed '$remote_addr - $remote_user [$time_local] '
         '"$request" $status $body_bytes_sent "$http_referer" '
         '"$http_user_agent" $request_time $upstream_response_time $host';`);
     const record = format.parse(
       '192.0.2.4 - - [01/Feb/2025:00:00:01 +0100] "GET /slow HTTP/1.1" 200 99 "-" "Go-http-client/2.0" 2.500 2.498 www.example.org',
     );
-    expect(record).toMatchObject({ durationMs: 2500, upstreamMs: 2498, host: 'www.example.org', userAgent: 'Go-http-client/2.0' });
+    expect(record).toMatchObject({
+      durationMs: 2500,
+      upstreamMs: 2498,
+      host: 'www.example.org',
+      userAgent: 'Go-http-client/2.0',
+    });
     expect(format.dialect).toBe('nginx');
   });
 
@@ -112,7 +129,9 @@ describe('custom access patterns', () => {
     const format = compileAccessPattern(
       '$time_iso8601 $remote_addr $request_method $request_uri $status $bytes_sent $upstream_response_time',
     );
-    const record = format.parse('2025-02-01T00:00:01+01:00 192.0.2.4 GET /a?b=1 502 157 0.100, 30.001');
+    const record = format.parse(
+      '2025-02-01T00:00:01+01:00 192.0.2.4 GET /a?b=1 502 157 0.100, 30.001',
+    );
     expect(record).toMatchObject({
       time: { ms: Date.UTC(2025, 0, 31, 23, 0, 1), zone: 'offset', offset: 60 },
       method: 'GET',
@@ -124,7 +143,9 @@ describe('custom access patterns', () => {
 
   it('supports Apache %{ms}T and an Apache LogFormat directive line', () => {
     const format = compileAccessPattern('LogFormat "%a %t \\"%r\\" %>s %{ms}T" timing');
-    expect(format.parse('192.0.2.4 [01/Feb/2025:00:00:01 +0000] "GET / HTTP/1.1" 200 12')).toMatchObject({
+    expect(
+      format.parse('192.0.2.4 [01/Feb/2025:00:00:01 +0000] "GET / HTTP/1.1" 200 12'),
+    ).toMatchObject({
       durationMs: 12,
     });
   });

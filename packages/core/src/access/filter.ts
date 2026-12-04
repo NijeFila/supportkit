@@ -30,7 +30,10 @@ function statusTest(specs: string[]): (status: number | undefined) => boolean {
     const range = /^(\d{3})-(\d{3})$/.exec(text);
     if (range) return (s) => s >= Number(range[1]) && s <= Number(range[2]);
     if (/^\d{3}$/.test(text)) return (s) => s === Number(text);
-    throw new InputError('invalid-option', `Cannot read status filter "${spec}". Use 404, 5xx or 400-499.`);
+    throw new InputError(
+      'invalid-option',
+      `Cannot read status filter "${spec}". Use 404, 5xx or 400-499.`,
+    );
   });
   return (status) => status !== undefined && tests.some((t) => t(status));
 }
@@ -59,7 +62,8 @@ function pathTest(spec: string): (target: string | undefined) => boolean {
  */
 export function compileAccessFilter(filter: AccessFilter): RecordTest {
   const tests: RecordTest[] = [];
-  if (filter.from !== undefined) tests.push((r) => r.time !== undefined && r.time.ms >= filter.from!);
+  if (filter.from !== undefined)
+    tests.push((r) => r.time !== undefined && r.time.ms >= filter.from!);
   if (filter.to !== undefined) tests.push((r) => r.time !== undefined && r.time.ms < filter.to!);
   if (filter.status?.length) {
     const test = statusTest(filter.status);
@@ -77,8 +81,10 @@ export function compileAccessFilter(filter: AccessFilter): RecordTest {
     const hosts = new Set(filter.host.map((h) => h.toLowerCase()));
     tests.push((r) => r.host !== undefined && hosts.has(r.host.toLowerCase()));
   }
-  if (filter.minDurationMs !== undefined) tests.push((r) => r.durationMs !== undefined && r.durationMs >= filter.minDurationMs!);
-  if (filter.maxDurationMs !== undefined) tests.push((r) => r.durationMs !== undefined && r.durationMs <= filter.maxDurationMs!);
+  if (filter.minDurationMs !== undefined)
+    tests.push((r) => r.durationMs !== undefined && r.durationMs >= filter.minDurationMs!);
+  if (filter.maxDurationMs !== undefined)
+    tests.push((r) => r.durationMs !== undefined && r.durationMs <= filter.maxDurationMs!);
   if (!tests.length) return () => true;
   return (r) => tests.every((t) => t(r));
 }

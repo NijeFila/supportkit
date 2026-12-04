@@ -52,8 +52,19 @@ describe('JSON access logs', () => {
       http_user_agent: 'curl/8.5.0',
     });
     const record = jsonAccessFormat([line])!.parse(line);
-    expect(record).toMatchObject({ status: 404, bytes: 0, durationMs: 4, method: 'GET', target: '/x', userAgent: 'curl/8.5.0' });
-    expect(record?.time).toEqual({ ms: Date.UTC(2024, 2, 5, 9, 11, 12), zone: 'offset', offset: 60 });
+    expect(record).toMatchObject({
+      status: 404,
+      bytes: 0,
+      durationMs: 4,
+      method: 'GET',
+      target: '/x',
+      userAgent: 'curl/8.5.0',
+    });
+    expect(record?.time).toEqual({
+      ms: Date.UTC(2024, 2, 5, 9, 11, 12),
+      zone: 'offset',
+      offset: 60,
+    });
     expect(record?.referer).toBeUndefined();
   });
 
@@ -72,11 +83,21 @@ describe('JSON access logs', () => {
     });
     const format = jsonAccessFormat([line])!;
     expect(format.id).toBe('json-access:traefik');
-    expect(format.parse(line)).toMatchObject({ status: 502, durationMs: 30000, host: 'example.com', userAgent: 'curl/8' });
+    expect(format.parse(line)).toMatchObject({
+      status: 502,
+      durationMs: 30000,
+      host: 'example.com',
+      userAgent: 'curl/8',
+    });
   });
 
   it('does not guess the unit of an undocumented duration field', () => {
-    const line = JSON.stringify({ time: '2024-03-05T10:11:12Z', status: 200, path: '/', duration: 12 });
+    const line = JSON.stringify({
+      time: '2024-03-05T10:11:12Z',
+      status: 200,
+      path: '/',
+      duration: 12,
+    });
     const format = jsonAccessFormat([line])!;
     expect(format.parse(line)?.durationMs).toBeUndefined();
     expect(format.notes).toContain('ambiguous-duration:duration');
@@ -97,7 +118,11 @@ describe('JSON application logs', () => {
       time: 1709633472000,
       name: 'api',
       msg: 'db down',
-      err: { type: 'Error', message: 'connect ECONNREFUSED 127.0.0.1:5432', stack: 'Error: connect ECONNREFUSED\n    at TCPConnectWrap.afterConnect' },
+      err: {
+        type: 'Error',
+        message: 'connect ECONNREFUSED 127.0.0.1:5432',
+        stack: 'Error: connect ECONNREFUSED\n    at TCPConnectWrap.afterConnect',
+      },
     });
     expect(jsonEventFormat([line])!.parse(line)).toEqual({
       time: { ms: 1709633472000, zone: 'offset', offset: 0 },
@@ -119,11 +144,20 @@ describe('JSON application logs', () => {
       'error.type': 'TimeoutError',
       'service.name': 'checkout',
     });
-    expect(jsonEventFormat([line])!.parse(line)).toMatchObject({ level: 'error', exception: 'TimeoutError', source: 'checkout' });
+    expect(jsonEventFormat([line])!.parse(line)).toMatchObject({
+      level: 'error',
+      exception: 'TimeoutError',
+      source: 'checkout',
+    });
   });
 
   it('reads journald exports', () => {
-    const line = JSON.stringify({ __REALTIME_TIMESTAMP: '1709633472123456', PRIORITY: '3', SYSLOG_IDENTIFIER: 'php-fpm', MESSAGE: 'child 12 exited on signal 11 (SIGSEGV)' });
+    const line = JSON.stringify({
+      __REALTIME_TIMESTAMP: '1709633472123456',
+      PRIORITY: '3',
+      SYSLOG_IDENTIFIER: 'php-fpm',
+      MESSAGE: 'child 12 exited on signal 11 (SIGSEGV)',
+    });
     expect(jsonEventFormat([line])!.parse(line)).toMatchObject({
       time: { ms: 1709633472123 },
       level: 'error',
@@ -133,7 +167,11 @@ describe('JSON application logs', () => {
   });
 
   it('uses the error message when an entry has no message of its own', () => {
-    const line = JSON.stringify({ timestamp: '2024-03-05 10:11:12', level: 'ERROR', error: { message: 'boom' } });
+    const line = JSON.stringify({
+      timestamp: '2024-03-05 10:11:12',
+      level: 'ERROR',
+      error: { message: 'boom' },
+    });
     const record = jsonEventFormat([line])!.parse(line);
     expect(record).toMatchObject({ message: 'boom', time: { zone: 'floating' } });
   });

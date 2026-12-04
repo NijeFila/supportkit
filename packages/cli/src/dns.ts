@@ -55,7 +55,13 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
  */
 export async function verifyByDns(
   candidates: DnsCandidate[],
-  options: { concurrency?: number; timeoutMs?: number; delayMs?: number; resolver?: Resolver; signal?: AbortSignal } = {},
+  options: {
+    concurrency?: number;
+    timeoutMs?: number;
+    delayMs?: number;
+    resolver?: Resolver;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<DnsResult[]> {
   const resolver = options.resolver ?? systemResolver;
   const timeout = options.timeoutMs ?? 5000;
@@ -65,19 +71,32 @@ export async function verifyByDns(
     while (next < candidates.length && !options.signal?.aborted) {
       const candidate = candidates[next++]!;
       try {
-        const hostnames = await withTimeout(resolver.reverse(candidate.ip), timeout).catch((error: NodeJS.ErrnoException) => {
-          if (error.code === 'ENOTFOUND' || error.code === 'ENODATA') return [] as string[];
-          throw error;
-        });
+        const hostnames = await withTimeout(resolver.reverse(candidate.ip), timeout).catch(
+          (error: NodeJS.ErrnoException) => {
+            if (error.code === 'ENOTFOUND' || error.code === 'ENODATA') return [] as string[];
+            throw error;
+          },
+        );
         const host = hostnames
           .map((h) => h.replace(/\.$/, '').toLowerCase())
           .find((h) => candidate.suffixes.some((s) => h === s || h.endsWith(`.${s}`)));
         if (!hostnames.length) results.push({ ...candidate, verdict: 'no-ptr' });
-        else if (!host) results.push({ ...candidate, verdict: 'failed', hostname: hostnames[0]!, detail: 'reverse name outside the operator domains' });
+        else if (!host)
+          results.push({
+            ...candidate,
+            verdict: 'failed',
+            hostname: hostnames[0]!,
+            detail: 'reverse name outside the operator domains',
+          });
         else {
           const addresses = await withTimeout(resolver.lookup(host), timeout);
           const confirmed = addresses.some((a) => sameAddress(a.address, candidate.ip));
-          results.push({ ...candidate, verdict: confirmed ? 'verified' : 'failed', hostname: host, ...(confirmed ? {} : { detail: 'forward lookup does not return the address' }) });
+          results.push({
+            ...candidate,
+            verdict: confirmed ? 'verified' : 'failed',
+            hostname: host,
+            ...(confirmed ? {} : { detail: 'forward lookup does not return the address' }),
+          });
         }
       } catch (error) {
         results.push({ ...candidate, verdict: 'error', detail: (error as Error).message });
@@ -85,6 +104,8 @@ export async function verifyByDns(
       if (options.delayMs) await new Promise((r) => setTimeout(r, options.delayMs));
     }
   };
-  await Promise.all(Array.from({ length: Math.min(options.concurrency ?? 4, candidates.length) }, worker));
+  await Promise.all(
+    Array.from({ length: Math.min(options.concurrency ?? 4, candidates.length) }, worker),
+  );
   return results;
 }

@@ -158,7 +158,11 @@ export class LineReader {
         try {
           result = await reader.read();
         } catch (error) {
-          if (error instanceof InputError || error instanceof LimitExceededError || isAbortError(error)) {
+          if (
+            error instanceof InputError ||
+            error instanceof LimitExceededError ||
+            isAbortError(error)
+          ) {
             throw error;
           }
           // Decompressors report truncated or corrupt data with an opaque TypeError. Whatever was
@@ -303,7 +307,10 @@ async function firstNonEmpty(it: AsyncIterator<Uint8Array>): Promise<Uint8Array 
   }
 }
 
-async function* prepend(head: Uint8Array, rest: AsyncIterator<Uint8Array>): AsyncGenerator<Uint8Array> {
+async function* prepend(
+  head: Uint8Array,
+  rest: AsyncIterator<Uint8Array>,
+): AsyncGenerator<Uint8Array> {
   yield head;
   for (;;) {
     const { done, value } = await rest.next();

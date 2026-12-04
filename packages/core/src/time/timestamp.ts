@@ -16,7 +16,18 @@ export interface Timestamp {
 }
 
 const MONTHS: Record<string, number> = {
-  Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11,
+  Jan: 0,
+  Feb: 1,
+  Mar: 2,
+  Apr: 3,
+  May: 4,
+  Jun: 5,
+  Jul: 6,
+  Aug: 7,
+  Sep: 8,
+  Oct: 9,
+  Nov: 10,
+  Dec: 11,
 };
 
 export function monthIndex(name: string): number | undefined {
@@ -34,7 +45,13 @@ export function strictUtc(
   ms = 0,
 ): number | undefined {
   if (
-    month < 0 || month > 11 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 60 ||
+    month < 0 ||
+    month > 11 ||
+    day < 1 ||
+    day > 31 ||
+    hour > 23 ||
+    minute > 59 ||
+    second > 60 ||
     Number.isNaN(year + month + day + hour + minute + second + ms)
   ) {
     return undefined;
@@ -59,7 +76,12 @@ export function parseClfTime(text: string): Timestamp | undefined {
   const month = monthIndex(text.slice(3, 6));
   if (month === undefined) return undefined;
   const wall = strictUtc(
-    num(text, 7, 4), month, num(text, 0, 2), num(text, 12, 2), num(text, 15, 2), num(text, 18, 2),
+    num(text, 7, 4),
+    month,
+    num(text, 0, 2),
+    num(text, 12, 2),
+    num(text, 15, 2),
+    num(text, 18, 2),
   );
   const offset = parseOffset(text.slice(21));
   if (wall === undefined || offset === undefined) return undefined;
@@ -88,7 +110,15 @@ export function parseIsoLikeTime(text: string): Timestamp | undefined {
   const m = ISO_LIKE.exec(text);
   if (!m) return undefined;
   const fraction = m[7] ? Math.floor(Number(`0.${m[7]}`) * 1000) : 0;
-  const wall = strictUtc(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6]), fraction);
+  const wall = strictUtc(
+    Number(m[1]),
+    Number(m[2]) - 1,
+    Number(m[3]),
+    Number(m[4]),
+    Number(m[5]),
+    Number(m[6]),
+    fraction,
+  );
   if (wall === undefined) return undefined;
   if (!m[8]) return { ms: wall, zone: 'floating' };
   const offset = parseOffset(m[8]);
@@ -101,7 +131,8 @@ export function epochTime(value: number, unit: 's' | 'ms' | 'us' | 'ns'): Timest
   const factor = { s: 1000, ms: 1, us: 1e-3, ns: 1e-6 }[unit];
   const ms = Math.round(value * factor);
   // Plausibility window keeps numeric ids and durations from being read as dates.
-  if (!Number.isFinite(ms) || ms < Date.UTC(1995, 0, 1) || ms > Date.UTC(2100, 0, 1)) return undefined;
+  if (!Number.isFinite(ms) || ms < Date.UTC(1995, 0, 1) || ms > Date.UTC(2100, 0, 1))
+    return undefined;
   return { ms, zone: 'offset', offset: 0 };
 }
 
@@ -149,7 +180,14 @@ export function zoneOffsetAt(zone: string, utcMs: number): number {
   for (const part of formatter.formatToParts(utcMs)) {
     if (part.type !== 'literal') parts[part.type] = Number(part.value);
   }
-  const asUtc = Date.UTC(parts.year!, parts.month! - 1, parts.day!, parts.hour!, parts.minute!, parts.second!);
+  const asUtc = Date.UTC(
+    parts.year!,
+    parts.month! - 1,
+    parts.day!,
+    parts.hour!,
+    parts.minute!,
+    parts.second!,
+  );
   const offset = Math.round((asUtc - (utcMs - (((utcMs % 1000) + 1000) % 1000))) / 60_000);
   if (offsetCache.size > 20_000) offsetCache.clear();
   offsetCache.set(key, offset);
@@ -179,7 +217,8 @@ export function parseNamedZoneTime(wallMs: number, zone: string): Timestamp | un
 }
 
 /** A zone the user asked SupportKit to assume for logs that do not record one. */
-export type AssumedZone = { kind: 'fixed'; offset: number; label: string } | { kind: 'named'; zone: string; label: string };
+export type AssumedZone =
+  { kind: 'fixed'; offset: number; label: string } | { kind: 'named'; zone: string; label: string };
 
 export function parseAssumedZone(text: string): AssumedZone {
   const trimmed = text.trim();
@@ -187,12 +226,15 @@ export function parseAssumedZone(text: string): AssumedZone {
   const offset = parseOffset(trimmed);
   if (offset !== undefined) return { kind: 'fixed', offset, label: formatOffset(offset) };
   if (isKnownZone(trimmed)) return { kind: 'named', zone: trimmed, label: trimmed };
-  throw new RangeError(`"${text}" is not a time zone name (such as Europe/Belgrade) or an offset (such as +01:00).`);
+  throw new RangeError(
+    `"${text}" is not a time zone name (such as Europe/Belgrade) or an offset (such as +01:00).`,
+  );
 }
 
 export function resolveFloating(ts: Timestamp, assumed: AssumedZone | undefined): Timestamp {
   if (!assumed || ts.zone !== 'floating') return ts;
-  if (assumed.kind === 'fixed') return { ms: ts.ms - assumed.offset * 60_000, zone: 'assumed', offset: assumed.offset };
+  if (assumed.kind === 'fixed')
+    return { ms: ts.ms - assumed.offset * 60_000, zone: 'assumed', offset: assumed.offset };
   const { ms, offset } = wallClockToUtc(assumed.zone, ts.ms);
   return { ms, zone: 'assumed', offset };
 }
@@ -247,7 +289,8 @@ export class TimeBasisTracker {
     this.withTime++;
     if (ts.zone === 'floating') this.floating++;
     else if (ts.zone === 'assumed') this.assumed++;
-    if (ts.offset !== undefined && ts.zone !== 'assumed' && this.offsets.size < 12) this.offsets.add(ts.offset);
+    if (ts.offset !== undefined && ts.zone !== 'assumed' && this.offsets.size < 12)
+      this.offsets.add(ts.offset);
     if (zoneName && this.zoneNames.size < 12) this.zoneNames.add(zoneName);
   }
 

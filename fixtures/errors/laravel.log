@@ -1,0 +1,15 @@
+[2026-03-10 14:00:03] production.ERROR: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'orders.discount_code' in 'field list' (Connection: mysql, SQL: select `orders`.`discount_code` from `orders` where `id` = 1042 limit 1) {"userId":17,"exception":"[object] (Illuminate\\Database\\QueryException(code: 42S22): SQLSTATE[42S22]: Column not found at /var/www/shop/vendor/laravel/framework/src/Illuminate/Database/Connection.php:825)
+[stacktrace]
+#0 /var/www/shop/vendor/laravel/framework/src/Illuminate/Database/Connection.php(779): Illuminate\\Database\\Connection->runQueryCallback()
+#1 /var/www/shop/app/Http/Controllers/OrderController.php(54): Illuminate\\Database\\Eloquent\\Builder->first()
+#2 {main}
+"}
+[2026-03-10 14:00:09] production.ERROR: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'orders.discount_code' in 'field list' (Connection: mysql, SQL: select `orders`.`discount_code` from `orders` where `id` = 1077 limit 1) {"userId":23,"exception":"[object] (Illuminate\\Database\\QueryException(code: 42S22): SQLSTATE[42S22]: Column not found at /var/www/shop/vendor/laravel/framework/src/Illuminate/Database/Connection.php:825)
+[stacktrace]
+#0 {main}
+"}
+[2026-03-10 14:01:15] production.WARNING: Payment provider responded slowly {"ms":4210}
+[2026-03-10 14:03:44] production.ERROR: cURL error 28: Operation timed out after 10001 milliseconds with 0 bytes received (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://payments.example.net/v1/capture
+[2026-03-10 14:04:02] production.CRITICAL: file_put_contents(/var/www/shop/storage/framework/cache/data/ab/cd/abcd): Failed to open stream: No space left on device
+[2026-03-10 14:05:10] production.ERROR: The stream or file "/var/www/shop/storage/logs/laravel.log" could not be opened in append mode: Failed to open stream: Permission denied
+[2026-03-10 14:06:00] production.INFO: Order 1100 placed

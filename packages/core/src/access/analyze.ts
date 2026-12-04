@@ -40,8 +40,13 @@ export interface AccessAnalysis {
 
 function matchesClassification(filter: AccessFilter, cls: Classification): boolean {
   if (filter.clientType?.length && !filter.clientType.includes(cls.type)) return false;
-  if (filter.crawler?.length && !(cls.type === 'crawler' && filter.crawler.includes(cls.crawlerId))) return false;
-  if (filter.identity?.length && !(cls.type === 'crawler' && filter.identity.includes(cls.identity))) return false;
+  if (filter.crawler?.length && !(cls.type === 'crawler' && filter.crawler.includes(cls.crawlerId)))
+    return false;
+  if (
+    filter.identity?.length &&
+    !(cls.type === 'crawler' && filter.identity.includes(cls.identity))
+  )
+    return false;
   return true;
 }
 
@@ -49,7 +54,10 @@ function matchesClassification(filter: AccessFilter, cls: Classification): boole
  * Streams an access log once and returns request statistics, crawler statistics, optional window
  * comparison and rule-based findings. Memory use is bounded by `limits`, not by the file size.
  */
-export async function analyzeAccessLog(source: ByteSource, options: AccessAnalysisOptions = {}): Promise<AccessAnalysis> {
+export async function analyzeAccessLog(
+  source: ByteSource,
+  options: AccessAnalysisOptions = {},
+): Promise<AccessAnalysis> {
   const input = await openLog(source, options);
   if (input.kind !== 'access') {
     throw new InputError(
@@ -62,15 +70,26 @@ export async function analyzeAccessLog(source: ByteSource, options: AccessAnalys
 }
 
 /** Analyses an access log that `openLog` already opened (used when the kind is detected first). */
-export async function analyzeAccessInput(input: AccessInput, options: AccessAnalysisOptions = {}): Promise<AccessAnalysis> {
+export async function analyzeAccessInput(
+  input: AccessInput,
+  options: AccessAnalysisOptions = {},
+): Promise<AccessAnalysis> {
   const limits = resolveLimits(options.limits);
   const top = options.top ?? 100;
-  const aggregatorOptions = { topEntries: limits.topEntries, maxTimeBuckets: limits.maxTimeBuckets, top };
+  const aggregatorOptions = {
+    topEntries: limits.topEntries,
+    maxTimeBuckets: limits.maxTimeBuckets,
+    top,
+  };
   const overall = new AccessAggregator(aggregatorOptions);
   const windows = (options.windows ?? []).slice(0, 2);
   const windowAggs = windows.map(() => new AccessAggregator(aggregatorOptions));
   const classifier = new ClientClassifier(options.ranges ? { ranges: options.ranges } : {});
-  const crawlerAgg = new CrawlerAggregator(classifier.crawlers, options.ranges?.datasets() ?? [], limits.maxTimeBuckets);
+  const crawlerAgg = new CrawlerAggregator(
+    classifier.crawlers,
+    options.ranges?.datasets() ?? [],
+    limits.maxTimeBuckets,
+  );
   const filter = options.filter ?? {};
   const recordTest = compileAccessFilter(filter);
   const classFilter = hasClassificationFilter(filter);
@@ -108,7 +127,8 @@ export async function analyzeAccessInput(input: AccessInput, options: AccessAnal
         if (ms > end) end = ms;
         for (let i = 0; i < windows.length; i++) {
           const w = windows[i]!;
-          if ((w.from === undefined || ms >= w.from) && (w.to === undefined || ms < w.to)) windowAggs[i]!.add(record, cls, path, rawPath);
+          if ((w.from === undefined || ms >= w.from) && (w.to === undefined || ms < w.to))
+            windowAggs[i]!.add(record, cls, path, rawPath);
         }
       }
     }
@@ -120,7 +140,10 @@ export async function analyzeAccessInput(input: AccessInput, options: AccessAnal
   const windowResults = windows.map((window, i) => ({ window, summary: windowAggs[i]!.summary() }));
   const comparison =
     windowResults.length === 2
-      ? compareWindows([windows[0]!, windows[1]!], [windowResults[0]!.summary, windowResults[1]!.summary])
+      ? compareWindows(
+          [windows[0]!, windows[1]!],
+          [windowResults[0]!.summary, windowResults[1]!.summary],
+        )
       : undefined;
   return {
     kind: 'access',

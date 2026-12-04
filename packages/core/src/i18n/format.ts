@@ -28,10 +28,16 @@ export function formatter(locale: Locale): Formatter {
   const f: Formatter = {
     locale,
     n: (value, digits = 0) =>
-      digits === 0 ? integer.format(value) : new Intl.NumberFormat(tag, { maximumFractionDigits: digits }).format(value),
+      digits === 0
+        ? integer.format(value)
+        : new Intl.NumberFormat(tag, { maximumFractionDigits: digits }).format(value),
     pct: (share) => {
       const digits = share > 0 && share < 0.001 ? 3 : share < 0.1 ? 1 : 0;
-      return new Intl.NumberFormat(tag, { style: 'percent', maximumFractionDigits: digits, minimumFractionDigits: 0 }).format(share);
+      return new Intl.NumberFormat(tag, {
+        style: 'percent',
+        maximumFractionDigits: digits,
+        minimumFractionDigits: 0,
+      }).format(share);
     },
     bytes: (value) => {
       const units = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -44,8 +50,10 @@ export function formatter(locale: Locale): Formatter {
       return `${new Intl.NumberFormat(tag, { maximumFractionDigits: v < 10 && i > 0 ? 1 : 0 }).format(v)} ${units[i]}`;
     },
     ms: (value) => {
-      if (value >= 60_000) return `${new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(value / 60_000)} min`;
-      if (value >= 1000) return `${new Intl.NumberFormat(tag, { maximumFractionDigits: 2 }).format(value / 1000)} s`;
+      if (value >= 60_000)
+        return `${new Intl.NumberFormat(tag, { maximumFractionDigits: 1 }).format(value / 60_000)} min`;
+      if (value >= 1000)
+        return `${new Intl.NumberFormat(tag, { maximumFractionDigits: 2 }).format(value / 1000)} s`;
       return `${new Intl.NumberFormat(tag, { maximumFractionDigits: value < 10 ? 1 : 0 }).format(value)} ms`;
     },
     plural: (count, forms) => {

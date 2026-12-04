@@ -2,8 +2,19 @@ import { InputError } from './errors.js';
 import { RecordAssembler } from './formats/assembler.js';
 import { detectFormat, resolveFormat, scoreFormat, type Detection } from './formats/detect.js';
 import type { JsonFieldMapping } from './formats/json.js';
-import type { AccessField, AccessFormat, AccessRecord, EventFormat, EventRecord } from './formats/types.js';
-import { LineReader, type Compression, type LineReaderOptions, type TextEncodingName } from './io/line-reader.js';
+import type {
+  AccessField,
+  AccessFormat,
+  AccessRecord,
+  EventFormat,
+  EventRecord,
+} from './formats/types.js';
+import {
+  LineReader,
+  type Compression,
+  type LineReaderOptions,
+  type TextEncodingName,
+} from './io/line-reader.js';
 import type { ByteSource } from './io/source.js';
 import { resolveLimits } from './limits.js';
 import {
@@ -83,8 +94,20 @@ export interface EventInput extends InputBase {
 export type LogInput = AccessInput | EventInput;
 
 const ACCESS_FIELDS: AccessField[] = [
-  'time', 'client', 'user', 'method', 'target', 'protocol', 'status', 'bytes', 'referer',
-  'userAgent', 'host', 'durationMs', 'upstreamMs', 'forwardedFor',
+  'time',
+  'client',
+  'user',
+  'method',
+  'target',
+  'protocol',
+  'status',
+  'bytes',
+  'referer',
+  'userAgent',
+  'host',
+  'durationMs',
+  'upstreamMs',
+  'forwardedFor',
 ];
 
 /**
@@ -138,12 +161,24 @@ export async function openLog(source: ByteSource, options: OpenLogOptions = {}):
     throw error;
   }
 
-  const assumed: AssumedZone | undefined = options.timezone ? parseAssumedZone(options.timezone) : undefined;
+  const assumed: AssumedZone | undefined = options.timezone
+    ? parseAssumedZone(options.timezone)
+    : undefined;
   const timeBasis = new TimeBasisTracker(assumed?.label);
   const fields: Record<string, number> = {};
-  const counts = { blank: 0, skipped: 0, invalid: 0, oversized: 0, tail: 0, malformed: 0, records: 0 };
+  const counts = {
+    blank: 0,
+    skipped: 0,
+    invalid: 0,
+    oversized: 0,
+    tail: 0,
+    malformed: 0,
+    records: 0,
+  };
   const invalidSamples: { line: number; text: string }[] = [];
   let tailSample: string | undefined;
+  // Assigned only on the event-log path; coverage() above reads it for either kind.
+  // eslint-disable-next-line prefer-const
   let assembler: RecordAssembler | undefined;
 
   async function* lineBatches() {
@@ -159,7 +194,9 @@ export async function openLog(source: ByteSource, options: OpenLogOptions = {}):
       kind: format.kind,
       formatId: format.id,
       formatLabel: format.label,
-      ...(format.kind === 'access' && format.pattern && format.id === 'custom' ? { pattern: format.pattern } : {}),
+      ...(format.kind === 'access' && format.pattern && format.id === 'custom'
+        ? { pattern: format.pattern }
+        : {}),
       detected: !explicit,
       ...(detection ? { detectionRatio: detection.ratio } : {}),
       compression: stats.compression,
@@ -209,7 +246,8 @@ export async function openLog(source: ByteSource, options: OpenLogOptions = {}):
             const record = accessFormat.parse(line);
             if (!record) {
               counts.invalid++;
-              if (invalidSamples.length < 5) invalidSamples.push({ line: batch.firstLine + i, text: line.slice(0, 300) });
+              if (invalidSamples.length < 5)
+                invalidSamples.push({ line: batch.firstLine + i, text: line.slice(0, 300) });
               continue;
             }
             if (record.time && assumed) record.time = resolveFloating(record.time, assumed);
@@ -229,7 +267,8 @@ export async function openLog(source: ByteSource, options: OpenLogOptions = {}):
           if (out.length) yield out;
         }
         for (const field of accessFormat.fields) fields[field] ??= 0;
-        for (const field of ['durationMs', 'host', 'referer', 'userAgent', 'bytes']) fields[field] ??= 0;
+        for (const field of ['durationMs', 'host', 'referer', 'userAgent', 'bytes'])
+          fields[field] ??= 0;
       },
     };
   }

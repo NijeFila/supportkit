@@ -36,9 +36,12 @@ export function compareWindows(
 ): WindowComparison {
   const [wa, wb] = windows;
   const [a, b] = summaries;
-  const share = (s: AccessSummary, cls: StatusClass) => (s.requests ? s.statusClasses[cls] / s.requests : 0);
+  const share = (s: AccessSummary, cls: StatusClass) =>
+    s.requests ? s.statusClasses[cls] / s.requests : 0;
   const classes: StatusClass[] = ['1xx', '2xx', '3xx', '4xx', '5xx', 'other'];
-  const statusShare = Object.fromEntries(classes.map((c) => [c, { a: share(a, c), b: share(b, c) }])) as WindowComparison['statusShare'];
+  const statusShare = Object.fromEntries(
+    classes.map((c) => [c, { a: share(a, c), b: share(b, c) }]),
+  ) as WindowComparison['statusShare'];
 
   const before = new Map(a.errorPaths5xx.map((p) => [p.key, p.count]));
   const hoursA = windowHours(wa, a);
@@ -49,7 +52,8 @@ export function compareWindows(
   for (const row of b.errorPaths5xx) {
     const prior = before.get(row.key) ?? 0;
     if (prior === 0) newErrorPaths.push({ key: row.key, a: 0, b: row.count });
-    else if (row.count > prior * scale * 1.5) increased.push({ key: row.key, a: prior, b: row.count });
+    else if (row.count > prior * scale * 1.5)
+      increased.push({ key: row.key, a: prior, b: row.count });
   }
   increased.sort((x, y) => y.b - y.a * scale - (x.b - x.a * scale));
 

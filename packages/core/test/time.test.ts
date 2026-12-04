@@ -45,7 +45,9 @@ describe('timestamps', () => {
       zone: 'named',
       offset: 60,
     });
-    expect(parseNamedZoneTime(Date.UTC(2024, 6, 15, 13, 55, 36), 'Europe/Belgrade')?.offset).toBe(120);
+    expect(parseNamedZoneTime(Date.UTC(2024, 6, 15, 13, 55, 36), 'Europe/Belgrade')?.offset).toBe(
+      120,
+    );
     expect(parseNamedZoneTime(Date.UTC(2024, 6, 15, 13, 55, 36), 'UTC')?.offset).toBe(0);
   });
 
@@ -63,7 +65,10 @@ describe('timestamps', () => {
       offset: 120,
     });
     const fixed = parseAssumedZone('-05:00');
-    expect(resolveFloating(floating, fixed)).toMatchObject({ ms: Date.UTC(2024, 6, 1, 17, 0, 0), offset: -300 });
+    expect(resolveFloating(floating, fixed)).toMatchObject({
+      ms: Date.UTC(2024, 6, 1, 17, 0, 0),
+      offset: -300,
+    });
     const explicit = { ms: 1, zone: 'offset' as const, offset: 0 };
     expect(resolveFloating(explicit, zone)).toBe(explicit);
     expect(() => parseAssumedZone('Nowhere/Special')).toThrow(/time zone/);

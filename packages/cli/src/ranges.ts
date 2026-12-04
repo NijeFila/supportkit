@@ -26,7 +26,10 @@ export function cachedRangesPath(env?: NodeJS.ProcessEnv): string {
 
 function readRangesFile(path: string): RangesFile {
   const data = JSON.parse(readFileSync(path, 'utf8')) as RangesFile;
-  if (!Array.isArray(data.datasets) || data.datasets.some((d) => !d.id || !Array.isArray(d.prefixes))) {
+  if (
+    !Array.isArray(data.datasets) ||
+    data.datasets.some((d) => !d.id || !Array.isArray(d.prefixes))
+  ) {
     throw new Error(`${path} is not a SupportKit crawler-ranges file.`);
   }
   return data;
@@ -38,34 +41,61 @@ export type RangesOrigin = 'file' | 'cache' | 'bundled' | 'none';
  * Picks the crawler verification data: an explicit file, then the local cache written by
  * `supportkit ranges --update`, then the snapshot bundled with this version. Never the network.
  */
-export async function loadRanges(options: { ranges?: string; noRanges?: boolean }): Promise<{ index?: RangeIndex; origin: RangesOrigin; createdAt?: string; path?: string }> {
+export async function loadRanges(options: {
+  ranges?: string;
+  noRanges?: boolean;
+}): Promise<{ index?: RangeIndex; origin: RangesOrigin; createdAt?: string; path?: string }> {
   if (options.noRanges) return { origin: 'none' };
   if (options.ranges) {
     const file = readRangesFile(options.ranges);
-    return { index: RangeIndex.fromDatasets(file.datasets), origin: 'file', createdAt: file.createdAt, path: options.ranges };
+    return {
+      index: RangeIndex.fromDatasets(file.datasets),
+      origin: 'file',
+      createdAt: file.createdAt,
+      path: options.ranges,
+    };
   }
   const cached = cachedRangesPath();
   if (existsSync(cached)) {
     const file = readRangesFile(cached);
-    return { index: RangeIndex.fromDatasets(file.datasets), origin: 'cache', createdAt: file.createdAt, path: cached };
+    return {
+      index: RangeIndex.fromDatasets(file.datasets),
+      origin: 'cache',
+      createdAt: file.createdAt,
+      path: cached,
+    };
   }
   const bundled = await import('@nijefila/supportkit-core/crawler-ranges');
-  return { index: bundled.bundledRanges(), origin: 'bundled', createdAt: bundled.SNAPSHOT_CREATED_AT };
+  return {
+    index: bundled.bundledRanges(),
+    origin: 'bundled',
+    createdAt: bundled.SNAPSHOT_CREATED_AT,
+  };
 }
 
 /** Downloads every official dataset; writes the cache only if all of them parsed. */
-export async function updateRanges(log: (line: string) => void, fetchImpl: typeof fetch = fetch): Promise<{ path: string; datasets: number; failures: string[] }> {
+export async function updateRanges(
+  log: (line: string) => void,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ path: string; datasets: number; failures: string[] }> {
   const datasets: RangeDatasetSnapshot[] = [];
   const failures: string[] = [];
   for (const source of DATASET_SOURCES) {
     try {
       const response = await fetchImpl(source.url, {
-        headers: { 'user-agent': `SupportKit/${VERSION} (+https://github.com/NijeFila/supportkit)` },
+        headers: {
+          'user-agent': `SupportKit/${VERSION} (+https://github.com/NijeFila/supportkit)`,
+        },
         signal: AbortSignal.timeout(20_000),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const body = await response.text();
-      const parsed = parseDatasetBody(source, body, createHash('sha256').update(body).digest('hex'), new Date().toISOString());
+      const parsed = parseDatasetBody(
+        source,
+        body,
+        createHash('sha256').update(body).digest('hex'),
+        new Date().toISOString(),
+      );
       datasets.push(parsed);
       log(`  ${source.id.padEnd(40)} ${String(parsed.prefixes.length).padStart(5)} prefixes`);
     } catch (error) {
@@ -76,7 +106,10 @@ export async function updateRanges(log: (line: string) => void, fetchImpl: typeo
   if (failures.length === 0) {
     mkdirSync(cacheDir(), { recursive: true });
     const tmp = `${path}.${process.pid}.tmp`;
-    writeFileSync(tmp, JSON.stringify({ createdAt: new Date().toISOString(), datasets } satisfies RangesFile));
+    writeFileSync(
+      tmp,
+      JSON.stringify({ createdAt: new Date().toISOString(), datasets } satisfies RangesFile),
+    );
     renameSync(tmp, path);
   }
   return { path, datasets: datasets.length, failures };

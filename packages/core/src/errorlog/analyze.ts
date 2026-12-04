@@ -90,7 +90,11 @@ export interface ErrorAnalysis {
   };
   groups: ErrorGroup[];
   incidents: Incident[];
-  comparison?: { labels: [string, string]; newGroups: { id: string; count: number }[]; increasedGroups: { id: string; a: number; b: number }[] };
+  comparison?: {
+    labels: [string, string];
+    newGroups: { id: string; count: number }[];
+    increasedGroups: { id: string; a: number; b: number }[];
+  };
   findings: Finding[];
 }
 
@@ -141,7 +145,10 @@ function compileFilter(filter: ErrorFilter): (r: EventRecord) => boolean {
  * Streams an error or application log once: groups equivalent entries, links groups to diagnostic
  * rules, finds bursts of errors and compares windows.
  */
-export async function analyzeErrorLog(source: ByteSource, options: ErrorAnalysisOptions = {}): Promise<ErrorAnalysis> {
+export async function analyzeErrorLog(
+  source: ByteSource,
+  options: ErrorAnalysisOptions = {},
+): Promise<ErrorAnalysis> {
   const input = await openLog(source, options);
   if (input.kind !== 'events') {
     throw new InputError(
@@ -154,14 +161,20 @@ export async function analyzeErrorLog(source: ByteSource, options: ErrorAnalysis
 }
 
 /** Analyses an error or application log that `openLog` already opened. */
-export async function analyzeErrorInput(input: EventInput, options: ErrorAnalysisOptions = {}): Promise<ErrorAnalysis> {
+export async function analyzeErrorInput(
+  input: EventInput,
+  options: ErrorAnalysisOptions = {},
+): Promise<ErrorAnalysis> {
   const limits = resolveLimits(options.limits);
   const filter = compileFilter(options.filter ?? {});
   const windows = (options.windows ?? []).slice(0, 2);
   const groups = new TopCounter<GroupAgg | null>(limits.maxErrorGroups, () => null);
   const levels = Object.fromEntries(LEVELS.map((l) => [l, 0])) as Record<Level, number>;
   const sources = new TopCounter<null>(200, () => null);
-  const timeline = new TimeSeries(['entries', 'errors', 'warnings'] as const, limits.maxTimeBuckets);
+  const timeline = new TimeSeries(
+    ['entries', 'errors', 'warnings'] as const,
+    limits.maxTimeBuckets,
+  );
   let entries = 0;
   let filteredOut = 0;
   let start = Number.POSITIVE_INFINITY;
@@ -217,7 +230,8 @@ export async function analyzeErrorInput(input: EventInput, options: ErrorAnalysi
       if (record.client && agg.clients.size < 10_000) agg.clients.add(record.client);
       if (ms !== undefined) {
         windows.forEach((w, i) => {
-          if ((w.from === undefined || ms >= w.from) && (w.to === undefined || ms < w.to)) agg.windowCounts[i]!++;
+          if ((w.from === undefined || ms >= w.from) && (w.to === undefined || ms < w.to))
+            agg.windowCounts[i]!++;
         });
       }
     }
@@ -264,7 +278,8 @@ export async function analyzeErrorInput(input: EventInput, options: ErrorAnalysi
       const inWindow = ranked
         .map(({ value }) => {
           const g = value!;
-          if (g.record.level !== 'error' && g.record.level !== 'fatal') return { id: g.id, count: 0 };
+          if (g.record.level !== 'error' && g.record.level !== 'fatal')
+            return { id: g.id, count: 0 };
           const gs = g.timeline.toJSON();
           if (gs.bucketMs > to - from) approximate = true;
           const count = gs.buckets
@@ -275,7 +290,14 @@ export async function analyzeErrorInput(input: EventInput, options: ErrorAnalysi
         .filter((g) => g.count > 0)
         .sort((a, b) => b.count - a.count)
         .slice(0, 5);
-      return { from, to, count: spike.total, baseline: spike.baseline, groups: inWindow, approximate };
+      return {
+        from,
+        to,
+        count: spike.total,
+        baseline: spike.baseline,
+        groups: inWindow,
+        approximate,
+      };
     })
     .sort((a, b) => a.from - b.from);
 
@@ -291,7 +313,10 @@ export async function analyzeErrorInput(input: EventInput, options: ErrorAnalysi
         .map((g) => ({ id: g.id, count: g.windowCounts[1]! })),
       increasedGroups: all
         .filter((g) => g.windowCounts[0]! > 0 && g.windowCounts[1]! > g.windowCounts[0]! * 2)
-        .sort((a, b) => b.windowCounts[1]! - b.windowCounts[0]! - (a.windowCounts[1]! - a.windowCounts[0]!))
+        .sort(
+          (a, b) =>
+            b.windowCounts[1]! - b.windowCounts[0]! - (a.windowCounts[1]! - a.windowCounts[0]!),
+        )
         .slice(0, 20)
         .map((g) => ({ id: g.id, a: g.windowCounts[0]!, b: g.windowCounts[1]! })),
     };

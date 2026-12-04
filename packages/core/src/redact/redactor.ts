@@ -22,28 +22,101 @@ export interface RedactionOptions {
 
 /** Headers whose values describe content, caching or the protocol, not the person. */
 export const SAFE_HEADERS = [
-  'accept', 'accept-encoding', 'accept-language', 'accept-ranges', 'age', 'alt-svc', 'cache-control',
-  'cf-cache-status', 'cf-ray', 'connection', 'content-encoding', 'content-language', 'content-length',
-  'content-type', 'date', 'etag', 'expires', 'host', 'keep-alive', 'last-modified', 'pragma',
-  'priority', 'retry-after', 'server', 'server-timing', 'strict-transport-security',
-  'timing-allow-origin', 'transfer-encoding', 'upgrade-insecure-requests', 'user-agent', 'vary',
-  'via', 'x-cache', 'x-cache-status', 'x-content-type-options', 'x-frame-options', 'x-powered-by',
-  'x-request-id', 'x-xss-protection', 'access-control-allow-origin', 'access-control-allow-methods',
-  'access-control-allow-headers', 'access-control-allow-credentials', 'access-control-expose-headers',
-  'access-control-max-age', 'access-control-request-method', 'access-control-request-headers',
-  'origin', 'sec-fetch-dest', 'sec-fetch-mode', 'sec-fetch-site', 'sec-fetch-user', 'sec-ch-ua',
-  'sec-ch-ua-mobile', 'sec-ch-ua-platform', 'content-security-policy', 'referrer-policy',
-  'cross-origin-opener-policy', 'cross-origin-embedder-policy', 'cross-origin-resource-policy',
-  'permissions-policy', 'link', 'location', 'referer', 'content-disposition',
+  'accept',
+  'accept-encoding',
+  'accept-language',
+  'accept-ranges',
+  'age',
+  'alt-svc',
+  'cache-control',
+  'cf-cache-status',
+  'cf-ray',
+  'connection',
+  'content-encoding',
+  'content-language',
+  'content-length',
+  'content-type',
+  'date',
+  'etag',
+  'expires',
+  'host',
+  'keep-alive',
+  'last-modified',
+  'pragma',
+  'priority',
+  'retry-after',
+  'server',
+  'server-timing',
+  'strict-transport-security',
+  'timing-allow-origin',
+  'transfer-encoding',
+  'upgrade-insecure-requests',
+  'user-agent',
+  'vary',
+  'via',
+  'x-cache',
+  'x-cache-status',
+  'x-content-type-options',
+  'x-frame-options',
+  'x-powered-by',
+  'x-request-id',
+  'x-xss-protection',
+  'access-control-allow-origin',
+  'access-control-allow-methods',
+  'access-control-allow-headers',
+  'access-control-allow-credentials',
+  'access-control-expose-headers',
+  'access-control-max-age',
+  'access-control-request-method',
+  'access-control-request-headers',
+  'origin',
+  'sec-fetch-dest',
+  'sec-fetch-mode',
+  'sec-fetch-site',
+  'sec-fetch-user',
+  'sec-ch-ua',
+  'sec-ch-ua-mobile',
+  'sec-ch-ua-platform',
+  'content-security-policy',
+  'referrer-policy',
+  'cross-origin-opener-policy',
+  'cross-origin-embedder-policy',
+  'cross-origin-resource-policy',
+  'permissions-policy',
+  'link',
+  'location',
+  'referer',
+  'content-disposition',
 ];
 
 /** Headers that carry credentials or identify the client; values are always removed or masked. */
 const SECRET_HEADERS = new Set([
-  'authorization', 'proxy-authorization', 'cookie', 'set-cookie', 'x-api-key', 'api-key',
-  'x-auth-token', 'x-access-token', 'x-csrf-token', 'x-xsrf-token', 'x-amz-security-token',
-  'x-goog-api-key', 'authentication', 'x-session-id', 'x-refresh-token', 'x-id-token',
+  'authorization',
+  'proxy-authorization',
+  'cookie',
+  'set-cookie',
+  'x-api-key',
+  'api-key',
+  'x-auth-token',
+  'x-access-token',
+  'x-csrf-token',
+  'x-xsrf-token',
+  'x-amz-security-token',
+  'x-goog-api-key',
+  'authentication',
+  'x-session-id',
+  'x-refresh-token',
+  'x-id-token',
 ]);
-const IP_HEADERS = new Set(['x-forwarded-for', 'x-real-ip', 'cf-connecting-ip', 'true-client-ip', 'x-client-ip', 'forwarded', 'x-cluster-client-ip']);
+const IP_HEADERS = new Set([
+  'x-forwarded-for',
+  'x-real-ip',
+  'cf-connecting-ip',
+  'true-client-ip',
+  'x-client-ip',
+  'forwarded',
+  'x-cluster-client-ip',
+]);
 const URL_HEADERS = new Set(['location', 'referer', 'link', 'content-location']);
 
 export const DEFAULT_REDACTION: Readonly<RedactionOptions> = Object.freeze({
@@ -56,11 +129,24 @@ export const DEFAULT_REDACTION: Readonly<RedactionOptions> = Object.freeze({
 });
 
 export type RedactionCategory =
-  | 'secret' | 'ip' | 'email' | 'query' | 'path-token' | 'url-credentials' | 'card' | 'user-path'
-  | 'cookie' | 'header' | 'body' | 'fragment' | 'user';
+  | 'secret'
+  | 'ip'
+  | 'email'
+  | 'query'
+  | 'path-token'
+  | 'url-credentials'
+  | 'card'
+  | 'user-path'
+  | 'cookie'
+  | 'header'
+  | 'body'
+  | 'fragment'
+  | 'user';
 
-const SENSITIVE_KEY_EXACT = /^(auth|sid|sig|pin|pwd|pass|session|jwt|otp|code_verifier|wordpress_logged_in.*|wordpress_sec.*|wp-postpass.*)$/;
-const SENSITIVE_KEY_SUFFIX = /(passwd|password|passphrase|secret|token|api[-_]?key|apikey|access[-_]?key|private[-_]?key|credential|credentials|session[-_]?id|sessid|signature|csrf|xsrf|_session|\.sid)$/;
+const SENSITIVE_KEY_EXACT =
+  /^(auth|sid|sig|pin|pwd|pass|session|jwt|otp|code_verifier|wordpress_logged_in.*|wordpress_sec.*|wp-postpass.*)$/;
+const SENSITIVE_KEY_SUFFIX =
+  /(passwd|password|passphrase|secret|token|api[-_]?key|apikey|access[-_]?key|private[-_]?key|credential|credentials|session[-_]?id|sessid|signature|csrf|xsrf|_session|\.sid)$/;
 
 export function isSensitiveKey(key: string): boolean {
   const k = key.toLowerCase();
@@ -84,11 +170,15 @@ const SECRET_PATTERNS: RegExp[] = [
   /\bglpat-[A-Za-z0-9_-]{20,}/g, // GitLab
 ];
 
-const PRIVATE_KEY = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g;
+const PRIVATE_KEY =
+  /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g;
 const URL_IN_TEXT = /\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>\\`]+/gi;
-const REQUEST_TARGET = /\b(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|CONNECT|TRACE|PROPFIND|PROPPATCH|MKCOL|COPY|MOVE|LOCK|UNLOCK)\s(\/[^\s"]*)/g;
-const AUTH_SCHEME = /\b(authorization|proxy-authorization)(\s*[:=]\s*)(bearer|basic|digest|token|negotiate|ntlm)?(\s*)([^\s,;"']+)/gi;
-const KEY_VALUE = /(["']?)([A-Za-z_][\w.-]{0,63})\1(\s*[:=]\s*)("(?:[^"\\]|\\.)*"|'[^']*'|[^\s,;&}\]]+)/g;
+const REQUEST_TARGET =
+  /\b(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|CONNECT|TRACE|PROPFIND|PROPPATCH|MKCOL|COPY|MOVE|LOCK|UNLOCK)\s(\/[^\s"]*)/g;
+const AUTH_SCHEME =
+  /\b(authorization|proxy-authorization)(\s*[:=]\s*)(bearer|basic|digest|token|negotiate|ntlm)?(\s*)([^\s,;"']+)/gi;
+const KEY_VALUE =
+  /(["']?)([A-Za-z_][\w.-]{0,63})\1(\s*[:=]\s*)("(?:[^"\\]|\\.)*"|'[^']*'|[^\s,;&}\]]+)/g;
 const EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g;
 const IPV4 = /(?<![\w.:/])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])/g;
 const IPV6_CANDIDATE = /(?<![\w:])[0-9a-fA-F:]{6,}(?:%\w+)?(?![\w:])/g;
@@ -175,13 +265,15 @@ export class Redactor {
     let out: string;
     if (!parsed) out = mode === 'remove' ? '[ip]' : address;
     else if (mode === 'remove') out = '[ip]';
-    else if (mode === 'pseudonymize') out = `ip-${hmacSha256Hex(this.key, parsed.version === 4 ? `4:${parsed.value}` : `6:${parsed.value}`).slice(0, 8)}`;
+    else if (mode === 'pseudonymize')
+      out = `ip-${hmacSha256Hex(this.key, parsed.version === 4 ? `4:${parsed.value}` : `6:${parsed.value}`).slice(0, 8)}`;
     else if (parsed.version === 4) {
       const v = parsed.value;
       out = `${(v >>> 24) & 255}.${(v >>> 16) & 255}.${(v >>> 8) & 255}.0/24`;
     } else {
       const groups = [];
-      for (let shift = 112n; shift >= 80n; shift -= 16n) groups.push(((parsed.value >> shift) & 0xffffn).toString(16));
+      for (let shift = 112n; shift >= 80n; shift -= 16n)
+        groups.push(((parsed.value >> shift) & 0xffffn).toString(16));
       out = `${groups.join(':')}::/48`;
     }
     if (this.ipCache.size > 50_000) this.ipCache.clear();
@@ -233,7 +325,11 @@ export class Redactor {
           // Malformed escapes are left as they are.
         }
         if (/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(decoded)) return this.email(decoded);
-        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment) || (/^[0-9a-f]{24,}$/i.test(segment) && /\d/.test(segment)) || isTokenLike(segment)) {
+        if (
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment) ||
+          (/^[0-9a-f]{24,}$/i.test(segment) && /\d/.test(segment)) ||
+          isTokenLike(segment)
+        ) {
           this.count('path-token');
           return '[token]';
         }
@@ -264,7 +360,8 @@ export class Redactor {
       this.count('url-credentials');
     }
     const host = authority.replace(/:\d+$/, '');
-    if (parseIp(host.replace(/^\[|\]$/g, ''))) authority = authority.replace(host, this.ip(host.replace(/^\[|\]$/g, '')));
+    if (parseIp(host.replace(/^\[|\]$/g, '')))
+      authority = authority.replace(host, this.ip(host.replace(/^\[|\]$/g, '')));
     return `${m[1]!.toLowerCase()}${authority}${m[3] ? this.target(m[3]) : ''}`;
   }
 
@@ -280,7 +377,10 @@ export class Redactor {
       return '[redacted]';
     }
     if (IP_HEADERS.has(lower)) return this.ipsIn(value);
-    if (URL_HEADERS.has(lower)) return lower === 'link' ? value.replace(/<([^>]+)>/g, (_, u: string) => `<${this.url(u)}>`) : this.url(value);
+    if (URL_HEADERS.has(lower))
+      return lower === 'link'
+        ? value.replace(/<([^>]+)>/g, (_, u: string) => `<${this.url(u)}>`)
+        : this.url(value);
     if (this.allowedHeaders.has(lower)) return value;
     this.count('header');
     return this.options.unknownHeaders === 'remove' ? '[redacted]' : this.text(value);
@@ -309,7 +409,9 @@ export class Redactor {
       return this.ip(candidate);
     });
     out = out.replace(IPV6_CANDIDATE, (candidate) =>
-      /\d/.test(candidate) && candidate.split(':').length > 2 && parseIp(candidate)?.version === 6 ? this.ip(candidate) : candidate,
+      /\d/.test(candidate) && candidate.split(':').length > 2 && parseIp(candidate)?.version === 6
+        ? this.ip(candidate)
+        : candidate,
     );
     return out;
   }
@@ -321,19 +423,29 @@ export class Redactor {
       const trailing = /[).,;:!?]+$/.exec(url)?.[0] ?? '';
       return this.url(url.slice(0, url.length - trailing.length)) + trailing;
     });
-    out = out.replace(REQUEST_TARGET, (_, method: string, target: string) => `${method} ${this.target(target)}`);
-    out = out.replace(AUTH_SCHEME, (_, name: string, sep: string, scheme: string | undefined, space: string, value: string) => {
-      if (value === '[redacted]' || value === '[secret]') return `${name}${sep}${scheme ?? ''}${space}${value}`;
-      this.count('secret');
-      return `${name}${sep}${scheme ?? ''}${space}[redacted]`;
-    });
-    out = out.replace(KEY_VALUE, (match, quote: string, key: string, sep: string, value: string) => {
-      // Values that start with "[" are markers an earlier pass already inserted.
-      if (!isSensitiveKey(key) || value.replace(/^["']/, '').startsWith('[')) return match;
-      this.count('secret');
-      const q = value[0] === '"' || value[0] === "'" ? value[0] : '';
-      return `${quote}${key}${quote}${sep}${q}[redacted]${q}`;
-    });
+    out = out.replace(
+      REQUEST_TARGET,
+      (_, method: string, target: string) => `${method} ${this.target(target)}`,
+    );
+    out = out.replace(
+      AUTH_SCHEME,
+      (_, name: string, sep: string, scheme: string | undefined, space: string, value: string) => {
+        if (value === '[redacted]' || value === '[secret]')
+          return `${name}${sep}${scheme ?? ''}${space}${value}`;
+        this.count('secret');
+        return `${name}${sep}${scheme ?? ''}${space}[redacted]`;
+      },
+    );
+    out = out.replace(
+      KEY_VALUE,
+      (match, quote: string, key: string, sep: string, value: string) => {
+        // Values that start with "[" are markers an earlier pass already inserted.
+        if (!isSensitiveKey(key) || value.replace(/^["']/, '').startsWith('[')) return match;
+        this.count('secret');
+        const q = value[0] === '"' || value[0] === "'" ? value[0] : '';
+        return `${quote}${key}${quote}${sep}${q}[redacted]${q}`;
+      },
+    );
     if (this.options.userPaths) {
       out = out.replace(/(\/home\/|\/Users\/)([^/\s"']+)(?=\/)/g, (_, prefix: string) => {
         this.count('user-path');
@@ -347,7 +459,8 @@ export class Redactor {
     out = out.replace(CARD, (candidate) => {
       const digits = candidate.replace(/\D/g, '');
       // Card numbers start with 3–6; this keeps epoch timestamps and order ids out.
-      if (digits.length < 13 || digits.length > 19 || !/^[3-6]/.test(digits) || !luhn(digits)) return candidate;
+      if (digits.length < 13 || digits.length > 19 || !/^[3-6]/.test(digits) || !luhn(digits))
+        return candidate;
       this.count('card');
       return '[card]';
     });

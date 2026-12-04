@@ -58,7 +58,10 @@ export const CONSTRAINED_LIMITS: Readonly<Limits> = Object.freeze({
   maxHarEntries: 15_000,
 });
 
-export function resolveLimits(overrides?: Partial<Limits>, base: Readonly<Limits> = DEFAULT_LIMITS): Limits {
+export function resolveLimits(
+  overrides?: Partial<Limits>,
+  base: Readonly<Limits> = DEFAULT_LIMITS,
+): Limits {
   const limits = { ...base };
   if (!overrides) return limits;
   for (const key of Object.keys(overrides) as (keyof Limits)[]) {

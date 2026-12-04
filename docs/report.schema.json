@@ -4,7 +4,21 @@
   "title": "SupportKit diagnostic report",
   "description": "Version 1 of the JSON report written by SupportKit (schema: supportkit.report, schemaVersion: 1). Every string that originates from analysed input has been redacted.",
   "type": "object",
-  "required": ["schema", "schemaVersion", "generator", "generatedAt", "locale", "title", "inputs", "metrics", "findings", "hypotheses", "tables", "limitations", "redaction"],
+  "required": [
+    "schema",
+    "schemaVersion",
+    "generator",
+    "generatedAt",
+    "locale",
+    "title",
+    "inputs",
+    "metrics",
+    "findings",
+    "hypotheses",
+    "tables",
+    "limitations",
+    "redaction"
+  ],
   "additionalProperties": false,
   "properties": {
     "schema": { "const": "supportkit.report" },
@@ -26,7 +40,10 @@
       "properties": {
         "start": { "type": "string" },
         "end": { "type": "string" },
-        "zone": { "enum": ["UTC", "local-unknown"], "description": "local-unknown: times are the log's own wall-clock values; the time zone was not recorded." }
+        "zone": {
+          "enum": ["UTC", "local-unknown"],
+          "description": "local-unknown: times are the log's own wall-clock values; the time zone was not recorded."
+        }
       }
     },
     "metrics": {
@@ -35,11 +52,20 @@
         "type": "object",
         "required": ["id", "label", "value", "display"],
         "additionalProperties": false,
-        "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "value": { "type": "number" }, "display": { "type": "string" } }
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "value": { "type": "number" },
+          "display": { "type": "string" }
+        }
       }
     },
     "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
-    "hypotheses": { "type": "array", "items": { "$ref": "#/$defs/finding" }, "description": "Correlations between inputs. Never verified." },
+    "hypotheses": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/finding" },
+      "description": "Correlations between inputs. Never verified."
+    },
     "tables": { "type": "array", "items": { "$ref": "#/$defs/table" } },
     "limitations": { "type": "array", "items": { "type": "string" } },
     "redaction": {
@@ -76,7 +102,15 @@
         "oversizedLines": { "type": "integer", "minimum": 0 },
         "timeBasis": {
           "type": "object",
-          "required": ["kind", "withTime", "withoutTime", "floating", "assumed", "offsets", "zoneNames"],
+          "required": [
+            "kind",
+            "withTime",
+            "withoutTime",
+            "floating",
+            "assumed",
+            "offsets",
+            "zoneNames"
+          ],
           "properties": {
             "kind": { "enum": ["explicit", "floating", "assumed", "mixed", "none"] },
             "withTime": { "type": "integer" },
@@ -103,7 +137,17 @@
     },
     "finding": {
       "type": "object",
-      "required": ["id", "source", "severity", "title", "observed", "causes", "checks", "evidence", "references"],
+      "required": [
+        "id",
+        "source",
+        "severity",
+        "title",
+        "observed",
+        "causes",
+        "checks",
+        "evidence",
+        "references"
+      ],
       "additionalProperties": false,
       "properties": {
         "id": { "type": "string" },
@@ -111,7 +155,11 @@
         "severity": { "enum": ["critical", "warning", "info"] },
         "title": { "type": "string" },
         "observed": { "type": "string", "description": "What the data shows." },
-        "causes": { "type": "array", "items": { "type": "string" }, "description": "Common causes of this pattern. Not a diagnosis." },
+        "causes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Common causes of this pattern. Not a diagnosis."
+        },
         "checks": { "type": "array", "items": { "type": "string" } },
         "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
         "references": { "type": "array", "items": { "type": "string" } }
@@ -137,7 +185,10 @@
             }
           }
         },
-        "rows": { "type": "array", "items": { "type": "array", "items": { "type": ["string", "number", "null"] } } }
+        "rows": {
+          "type": "array",
+          "items": { "type": "array", "items": { "type": ["string", "number", "null"] } }
+        }
       }
     }
   }

@@ -4,3 +4,4 @@ pnpm-lock.yaml
 packages/core/test/fixtures
 packages/core/src/crawlers/data
 bench/results
+fixtures/

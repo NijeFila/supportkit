@@ -14,7 +14,13 @@ export type Evidence =
   | { kind: 'group'; groupId: string; title: string; count: number }
   | { kind: 'metric'; name: string; value: number; unit?: 'ms' | 'bytes' | 'share' | 'count' }
   | { kind: 'sample'; text: string; line?: number }
-  | { kind: 'request'; method?: string; url: string; status?: number; detail?: Record<string, number | string> };
+  | {
+      kind: 'request';
+      method?: string;
+      url: string;
+      status?: number;
+      detail?: Record<string, number | string>;
+    };
 
 export interface Finding {
   id: string;

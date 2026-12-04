@@ -28,8 +28,28 @@ export interface SanitizedHar {
       pageref?: string;
       startedDateTime: string;
       time: number;
-      request: { method: string; url: string; httpVersion: string; headers: SanitizedHeader[]; queryString: SanitizedHeader[]; cookies: SanitizedHeader[]; headersSize: number; bodySize: number; postData?: { mimeType: string; text: string } };
-      response: { status: number; statusText: string; httpVersion: string; headers: SanitizedHeader[]; cookies: SanitizedHeader[]; content: Json; redirectURL: string; headersSize: number; bodySize: number };
+      request: {
+        method: string;
+        url: string;
+        httpVersion: string;
+        headers: SanitizedHeader[];
+        queryString: SanitizedHeader[];
+        cookies: SanitizedHeader[];
+        headersSize: number;
+        bodySize: number;
+        postData?: { mimeType: string; text: string };
+      };
+      response: {
+        status: number;
+        statusText: string;
+        httpVersion: string;
+        headers: SanitizedHeader[];
+        cookies: SanitizedHeader[];
+        content: Json;
+        redirectURL: string;
+        headersSize: number;
+        bodySize: number;
+      };
       cache: Json;
       timings: Json;
       serverIPAddress?: string;
@@ -40,10 +60,18 @@ export interface SanitizedHar {
 }
 
 const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback);
-const num = (v: unknown, fallback = -1): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+const num = (v: unknown, fallback = -1): number =>
+  typeof v === 'number' && Number.isFinite(v) ? v : fallback;
 
 /** Browser extensions that describe the request without carrying user data. */
-const SAFE_CUSTOM = ['_resourceType', '_priority', '_transferSize', '_fromCache', '_error', '_fetchedViaServiceWorker'];
+const SAFE_CUSTOM = [
+  '_resourceType',
+  '_priority',
+  '_transferSize',
+  '_fromCache',
+  '_error',
+  '_fetchedViaServiceWorker',
+];
 
 function headers(list: unknown, r: Redactor): SanitizedHeader[] {
   if (!Array.isArray(list)) return [];
@@ -55,7 +83,9 @@ function headers(list: unknown, r: Redactor): SanitizedHeader[] {
 function cookies(list: unknown, r: Redactor): SanitizedHeader[] {
   if (!Array.isArray(list)) return [];
   r.note('cookie', list.length);
-  return list.filter((c): c is Json => Boolean(c) && typeof c === 'object').map((c) => ({ name: str(c.name), value: '[redacted]' }));
+  return list
+    .filter((c): c is Json => Boolean(c) && typeof c === 'object')
+    .map((c) => ({ name: str(c.name), value: '[redacted]' }));
 }
 
 function query(list: unknown, r: Redactor): SanitizedHeader[] {
@@ -80,7 +110,11 @@ function timings(raw: unknown): Json {
   return out;
 }
 
-export function sanitizeHar(input: unknown, r: Redactor, options: HarSanitizeOptions = {}): SanitizedHar {
+export function sanitizeHar(
+  input: unknown,
+  r: Redactor,
+  options: HarSanitizeOptions = {},
+): SanitizedHar {
   const log = ((input as Json | null)?.log ?? {}) as Json;
   const creator = (log.creator ?? {}) as Json;
   const browser = log.browser as Json | undefined;
@@ -107,10 +141,12 @@ export function sanitizeHar(input: unknown, r: Redactor, options: HarSanitizeOpt
         const content = (response.content ?? {}) as Json;
         const postData = request.postData as Json | undefined;
         const custom: Json = {};
-        for (const key of SAFE_CUSTOM) if (e[key] !== undefined && typeof e[key] !== 'object') custom[key] = e[key];
+        for (const key of SAFE_CUSTOM)
+          if (e[key] !== undefined && typeof e[key] !== 'object') custom[key] = e[key];
         if (response._error !== undefined) custom._error = str(response._error);
         const initiator = e._initiator as Json | undefined;
-        if (initiator && typeof initiator.type === 'string') custom._initiator = { type: initiator.type };
+        if (initiator && typeof initiator.type === 'string')
+          custom._initiator = { type: initiator.type };
         let body: { mimeType: string; text: string } | undefined;
         if (postData) {
           const text = str(postData.text);
@@ -119,9 +155,14 @@ export function sanitizeHar(input: unknown, r: Redactor, options: HarSanitizeOpt
         }
         const responseText = str(content.text);
         if (responseText && !options.keepBodies) r.note('body');
-        const sanitizedContent: Json = { size: num(content.size, 0), mimeType: str(content.mimeType) };
-        if (typeof content.compression === 'number') sanitizedContent.compression = content.compression;
-        if (options.keepBodies && responseText) sanitizedContent.text = content.encoding === 'base64' ? '' : r.text(responseText);
+        const sanitizedContent: Json = {
+          size: num(content.size, 0),
+          mimeType: str(content.mimeType),
+        };
+        if (typeof content.compression === 'number')
+          sanitizedContent.compression = content.compression;
+        if (options.keepBodies && responseText)
+          sanitizedContent.text = content.encoding === 'base64' ? '' : r.text(responseText);
         return {
           ...(typeof e.pageref === 'string' ? { pageref: e.pageref } : {}),
           startedDateTime: str(e.startedDateTime),
@@ -150,7 +191,9 @@ export function sanitizeHar(input: unknown, r: Redactor, options: HarSanitizeOpt
           },
           cache: {},
           timings: timings(e.timings),
-          ...(typeof e.serverIPAddress === 'string' && e.serverIPAddress ? { serverIPAddress: r.ip(e.serverIPAddress.replace(/^\[|\]$/g, '')) } : {}),
+          ...(typeof e.serverIPAddress === 'string' && e.serverIPAddress
+            ? { serverIPAddress: r.ip(e.serverIPAddress.replace(/^\[|\]$/g, '')) }
+            : {}),
           ...(typeof e.connection === 'string' ? { connection: e.connection } : {}),
           ...custom,
         };

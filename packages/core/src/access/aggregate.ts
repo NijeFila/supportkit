@@ -45,8 +45,19 @@ export interface DurationStats {
   max: number;
 }
 
-export type TimelineField = 'requests' | 's2xx' | 's3xx' | 's4xx' | 's5xx' | 'bytes' | 'automated' | 'timed' | 'durationSum';
-export const TIMELINE_FIELDS: TimelineField[] = ['requests', 's2xx', 's3xx', 's4xx', 's5xx', 'bytes', 'automated', 'timed', 'durationSum'];
+export type TimelineField =
+  'requests' | 's2xx' | 's3xx' | 's4xx' | 's5xx' | 'bytes' | 'automated' | 'timed' | 'durationSum';
+export const TIMELINE_FIELDS: TimelineField[] = [
+  'requests',
+  's2xx',
+  's3xx',
+  's4xx',
+  's5xx',
+  'bytes',
+  'automated',
+  'timed',
+  'durationSum',
+];
 
 export type StatusClass = '1xx' | '2xx' | '3xx' | '4xx' | '5xx' | 'other';
 
@@ -62,6 +73,8 @@ export interface AccessSummary {
   paths: PathRow[];
   errorPaths4xx: StatusPathRow[];
   errorPaths5xx: StatusPathRow[];
+  /** Paths with at least five 5xx responses, highest failure share first. */
+  failingPaths: PathRow[];
   redirectPaths: Ranked[];
   slowPaths: PathRow[];
   bandwidthPaths: PathRow[];
@@ -88,7 +101,13 @@ interface PathAgg {
   hist?: CompactHistogram;
 }
 
-const AUTOMATED: ReadonlySet<ClientType> = new Set(['crawler', 'tool', 'scanner', 'monitoring', 'unknown-bot']);
+const AUTOMATED: ReadonlySet<ClientType> = new Set([
+  'crawler',
+  'tool',
+  'scanner',
+  'monitoring',
+  'unknown-bot',
+]);
 
 export function statusClass(status: number | undefined): StatusClass {
   if (status === undefined) return 'other';
@@ -131,7 +150,14 @@ export interface AggregatorOptions {
 export class AccessAggregator {
   requests = 0;
   private readonly status = new Map<number, number>();
-  private readonly statusClasses: Record<StatusClass, number> = { '1xx': 0, '2xx': 0, '3xx': 0, '4xx': 0, '5xx': 0, other: 0 };
+  private readonly statusClasses: Record<StatusClass, number> = {
+    '1xx': 0,
+    '2xx': 0,
+    '3xx': 0,
+    '4xx': 0,
+    '5xx': 0,
+    other: 0,
+  };
   private readonly methods: TopCounter<null>;
   private bytesTotal = 0;
   private bytesResponses = 0;
@@ -147,7 +173,14 @@ export class AccessAggregator {
   private readonly agents: TopCounter<null>;
   private readonly browsers = new Map<string, number>();
   private readonly clientTypes: Record<ClientType, number> = {
-    crawler: 0, browser: 0, tool: 0, scanner: 0, monitoring: 0, 'unknown-bot': 0, empty: 0, other: 0,
+    crawler: 0,
+    browser: 0,
+    tool: 0,
+    scanner: 0,
+    monitoring: 0,
+    'unknown-bot': 0,
+    empty: 0,
+    other: 0,
   };
   private readonly clients: TopCounter<null>;
   private readonly hosts: TopCounter<null>;
@@ -161,7 +194,15 @@ export class AccessAggregator {
     const statusRow = () => ({ statuses: {} as Record<string, number>, automated: 0 });
     this.methods = new TopCounter(50, () => null);
     this.timeline = new TimeSeries(TIMELINE_FIELDS, options.maxTimeBuckets);
-    this.paths = new TopCounter(cap, () => ({ s3xx: 0, s4xx: 0, s5xx: 0, bytes: 0, timed: 0, durSum: 0, durMax: 0 }));
+    this.paths = new TopCounter(cap, () => ({
+      s3xx: 0,
+      s4xx: 0,
+      s5xx: 0,
+      bytes: 0,
+      timed: 0,
+      durSum: 0,
+      durMax: 0,
+    }));
     this.err4xx = new TopCounter(Math.ceil(cap / 2), statusRow);
     this.err5xx = new TopCounter(Math.ceil(cap / 2), statusRow);
     this.redirects = new TopCounter(Math.ceil(cap / 4), () => null);
@@ -192,7 +233,8 @@ export class AccessAggregator {
     }
     const automated = AUTOMATED.has(cls.type);
     this.clientTypes[cls.type]++;
-    if (cls.type === 'browser') this.browsers.set(cls.family, (this.browsers.get(cls.family) ?? 0) + 1);
+    if (cls.type === 'browser')
+      this.browsers.set(cls.family, (this.browsers.get(cls.family) ?? 0) + 1);
     if (record.userAgent) this.agents.add(record.userAgent);
     this.referrers.add(referrerHost(record.referer));
     if (record.host) this.hosts.add(record.host.toLowerCase());
@@ -246,7 +288,15 @@ export class AccessAggregator {
   summary(): AccessSummary {
     const top = this.options.top;
     const pathRows = this.paths.entries().map(({ key, count, value }): PathRow => {
-      const row: PathRow = { key, count, s3xx: value.s3xx, s4xx: value.s4xx, s5xx: value.s5xx, bytes: value.bytes, timed: value.timed };
+      const row: PathRow = {
+        key,
+        count,
+        s3xx: value.s3xx,
+        s4xx: value.s4xx,
+        s5xx: value.s5xx,
+        bytes: value.bytes,
+        timed: value.timed,
+      };
       if (value.timed) {
         row.durationMean = Math.round((value.durSum / value.timed) * 1000) / 1000;
         row.durationMax = value.durMax;
@@ -254,9 +304,17 @@ export class AccessAggregator {
       }
       return row;
     });
-    const statusRows = (counter: TopCounter<{ statuses: Record<string, number>; automated: number }>) =>
-      counter.entries(top).map(({ key, count, value }) => ({ key, count, statuses: { ...value.statuses }, automated: value.automated }));
-    const ranked = (counter: TopCounter<unknown>, limit = top) => counter.entries(limit).map(({ key, count }) => ({ key, count }));
+    const statusRows = (
+      counter: TopCounter<{ statuses: Record<string, number>; automated: number }>,
+    ) =>
+      counter.entries(top).map(({ key, count, value }) => ({
+        key,
+        count,
+        statuses: { ...value.statuses },
+        automated: value.automated,
+      }));
+    const ranked = (counter: TopCounter<unknown>, limit = top) =>
+      counter.entries(limit).map(({ key, count }) => ({ key, count }));
     const status: Record<string, number> = {};
     for (const [code, n] of [...this.status].sort((a, b) => a[0] - b[0])) status[code] = n;
 
@@ -273,15 +331,24 @@ export class AccessAggregator {
       paths: pathRows.slice(0, top),
       errorPaths4xx: statusRows(this.err4xx),
       errorPaths5xx: statusRows(this.err5xx),
+      failingPaths: pathRows
+        .filter((r) => r.s5xx >= 5)
+        .sort((a, b) => b.s5xx / b.count - a.s5xx / a.count || b.s5xx - a.s5xx)
+        .slice(0, top),
       redirectPaths: ranked(this.redirects),
       slowPaths: pathRows
         .filter((r) => r.timed >= 5 && r.durationP95 !== undefined)
         .sort((a, b) => b.durationP95! - a.durationP95! || b.timed - a.timed)
         .slice(0, top),
-      bandwidthPaths: [...pathRows].filter((r) => r.bytes > 0).sort((a, b) => b.bytes - a.bytes).slice(0, top),
+      bandwidthPaths: [...pathRows]
+        .filter((r) => r.bytes > 0)
+        .sort((a, b) => b.bytes - a.bytes)
+        .slice(0, top),
       referrers: ranked(this.referrers),
       userAgents: ranked(this.agents),
-      browsers: [...this.browsers].sort((a, b) => b[1] - a[1]).map(([key, count]) => ({ key, count })),
+      browsers: [...this.browsers]
+        .sort((a, b) => b[1] - a[1])
+        .map(([key, count]) => ({ key, count })),
       clientTypes: { ...this.clientTypes },
       clients: ranked(this.clients),
       hosts: ranked(this.hosts),
@@ -293,7 +360,10 @@ export class AccessAggregator {
         clients: meta(this.clients),
         userAgents: meta(this.agents),
         referrers: meta(this.referrers),
-        errorPaths: { approximate: this.err4xx.approximate || this.err5xx.approximate, maxUndercount: Math.max(this.err4xx.maxUndercount, this.err5xx.maxUndercount) },
+        errorPaths: {
+          approximate: this.err4xx.approximate || this.err5xx.approximate,
+          maxUndercount: Math.max(this.err4xx.maxUndercount, this.err5xx.maxUndercount),
+        },
       },
     };
   }

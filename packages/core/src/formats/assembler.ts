@@ -15,7 +15,13 @@ export interface AssemblerStats {
  * the next one starts, so at most one entry is held in memory.
  */
 export class RecordAssembler {
-  readonly stats: AssemblerStats = { records: 0, continuationLines: 0, blankLines: 0, oversizedLines: 0, invalid: 0 };
+  readonly stats: AssemblerStats = {
+    records: 0,
+    continuationLines: 0,
+    blankLines: 0,
+    oversizedLines: 0,
+    invalid: 0,
+  };
   private current: EventRecord | undefined;
   /** Line number of the first invalid line seen, with a short preview, for coverage reports. */
   readonly invalidSamples: { line: number; text: string }[] = [];

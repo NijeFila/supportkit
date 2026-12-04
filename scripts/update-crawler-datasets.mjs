@@ -11,14 +11,23 @@ import { fileURLToPath } from 'node:url';
 // Node 22.18+ and 24 run TypeScript sources directly (type stripping), so the list has one home.
 import { DATASET_SOURCES, parseDatasetBody } from '../packages/core/src/crawlers/sources.ts';
 
-const OUT = fileURLToPath(new URL('../packages/core/src/crawlers/data/datasets.ts', import.meta.url));
+const OUT = fileURLToPath(
+  new URL('../packages/core/src/crawlers/data/datasets.ts', import.meta.url),
+);
 const USER_AGENT = 'SupportKit-dataset-update (+https://github.com/NijeFila/supportkit)';
 
 async function fetchDataset(source) {
-  const response = await fetch(source.url, { headers: { 'user-agent': USER_AGENT, accept: 'application/json, text/plain, */*' } });
+  const response = await fetch(source.url, {
+    headers: { 'user-agent': USER_AGENT, accept: 'application/json, text/plain, */*' },
+  });
   if (!response.ok) throw new Error(`${source.url} returned HTTP ${response.status}`);
   const body = await response.text();
-  return parseDatasetBody(source, body, createHash('sha256').update(body).digest('hex'), new Date().toISOString());
+  return parseDatasetBody(
+    source,
+    body,
+    createHash('sha256').update(body).digest('hex'),
+    new Date().toISOString(),
+  );
 }
 
 const results = [];
@@ -27,7 +36,9 @@ for (const dataset of DATASET_SOURCES) {
   try {
     const result = await fetchDataset(dataset);
     results.push(result);
-    console.log(`${dataset.id.padEnd(40)} ${String(result.prefixes.length).padStart(5)} prefixes  ${result.sourceTimestamp ?? ''}`);
+    console.log(
+      `${dataset.id.padEnd(40)} ${String(result.prefixes.length).padStart(5)} prefixes  ${result.sourceTimestamp ?? ''}`,
+    );
   } catch (error) {
     failures.push(`${dataset.id}: ${error.message}`);
   }

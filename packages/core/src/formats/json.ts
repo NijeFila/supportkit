@@ -2,7 +2,14 @@ import { InputError } from '../errors.js';
 import { epochTime, parseClfTime, parseIsoLikeTime, type Timestamp } from '../time/timestamp.js';
 import { applyRequestLine, parseUpstreamSeconds } from './access-pattern.js';
 import { normalizeLevel } from './events.js';
-import type { AccessField, AccessFormat, AccessRecord, EventFormat, EventRecord, Level } from './types.js';
+import type {
+  AccessField,
+  AccessFormat,
+  AccessRecord,
+  EventFormat,
+  EventRecord,
+  Level,
+} from './types.js';
 
 /**
  * Newline-delimited JSON logs. JSON has no fixed schema, so each file is matched against known
@@ -18,15 +25,40 @@ export interface FieldMappingEntry {
   path: string;
   unit?: DurationUnit;
 }
-export type JsonFieldMapping = Partial<Record<AccessField | 'level' | 'message', FieldMappingEntry>>;
+export type JsonFieldMapping = Partial<
+  Record<AccessField | 'level' | 'message', FieldMappingEntry>
+>;
 
 const FIELD_ALIASES: Record<string, AccessField | 'level' | 'message'> = {
-  time: 'time', timestamp: 'time', ip: 'client', client: 'client', user: 'user', method: 'method',
-  path: 'target', url: 'target', uri: 'target', target: 'target', protocol: 'protocol',
-  status: 'status', bytes: 'bytes', size: 'bytes', referer: 'referer', referrer: 'referer',
-  ua: 'userAgent', useragent: 'userAgent', 'user-agent': 'userAgent', host: 'host',
-  duration: 'durationMs', durationms: 'durationMs', upstream: 'upstreamMs', upstreamms: 'upstreamMs',
-  xff: 'forwardedFor', forwardedfor: 'forwardedFor', level: 'level', message: 'message', msg: 'message',
+  time: 'time',
+  timestamp: 'time',
+  ip: 'client',
+  client: 'client',
+  user: 'user',
+  method: 'method',
+  path: 'target',
+  url: 'target',
+  uri: 'target',
+  target: 'target',
+  protocol: 'protocol',
+  status: 'status',
+  bytes: 'bytes',
+  size: 'bytes',
+  referer: 'referer',
+  referrer: 'referer',
+  ua: 'userAgent',
+  useragent: 'userAgent',
+  'user-agent': 'userAgent',
+  host: 'host',
+  duration: 'durationMs',
+  durationms: 'durationMs',
+  upstream: 'upstreamMs',
+  upstreamms: 'upstreamMs',
+  xff: 'forwardedFor',
+  forwardedfor: 'forwardedFor',
+  level: 'level',
+  message: 'message',
+  msg: 'message',
 };
 
 /** Parses `field=path[:unit]` entries, e.g. `duration=timing.total:ms`. */
@@ -117,7 +149,10 @@ export function jsonTime(value: unknown): Timestamp | undefined {
 function toMs(value: unknown, unit: DurationUnit): number | undefined {
   const v = scalar(value);
   if (v === undefined) return undefined;
-  const seconds = typeof v === 'string' && /[,:]/.test(v) ? (parseUpstreamSeconds(v) ?? Number.NaN) / 1000 : Number.NaN;
+  const seconds =
+    typeof v === 'string' && /[,:]/.test(v)
+      ? (parseUpstreamSeconds(v) ?? Number.NaN) / 1000
+      : Number.NaN;
   const n = Number.isFinite(seconds) ? seconds : numeric(v);
   if (n === undefined || !Number.isFinite(n) || n < 0) return undefined;
   const ms = Number.isFinite(seconds) ? n * 1000 : n * { s: 1000, ms: 1, us: 1e-3, ns: 1e-6 }[unit];
@@ -136,12 +171,51 @@ interface Profile {
 }
 
 const GENERIC: AccessPaths = {
-  time: ['time_local', 'time_iso8601', '@timestamp', 'timestamp', 'time', 'ts', 'date', 'datetime', 'start_time', 'msec'],
-  status: ['status', 'status_code', 'statusCode', 'response_code', 'http.response.status_code', 'response.status', 'res.statusCode'],
+  time: [
+    'time_local',
+    'time_iso8601',
+    '@timestamp',
+    'timestamp',
+    'time',
+    'ts',
+    'date',
+    'datetime',
+    'start_time',
+    'msec',
+  ],
+  status: [
+    'status',
+    'status_code',
+    'statusCode',
+    'response_code',
+    'http.response.status_code',
+    'response.status',
+    'res.statusCode',
+  ],
   method: ['request_method', 'method', 'http.request.method', 'req.method', 'request.method'],
-  target: ['request_uri', 'uri', 'url', 'path', 'request_path', 'url.original', 'url.path', 'req.url', 'request.uri'],
+  target: [
+    'request_uri',
+    'uri',
+    'url',
+    'path',
+    'request_path',
+    'url.original',
+    'url.path',
+    'req.url',
+    'request.uri',
+  ],
   request: ['request'],
-  client: ['remote_addr', 'client_ip', 'clientip', 'client_addr', 'ip', 'client.ip', 'source.ip', 'remoteAddress', 'realip_remote_addr'],
+  client: [
+    'remote_addr',
+    'client_ip',
+    'clientip',
+    'client_addr',
+    'ip',
+    'client.ip',
+    'source.ip',
+    'remoteAddress',
+    'realip_remote_addr',
+  ],
   userAgent: ['http_user_agent', 'user_agent', 'userAgent', 'user_agent.original', 'agent'],
   referer: ['http_referer', 'referer', 'referrer', 'http.request.referrer'],
   bytes: ['body_bytes_sent', 'bytes_sent', 'bytes', 'response_size', 'http.response.body.bytes'],
@@ -166,7 +240,10 @@ const PROFILES: Profile[] = [
   {
     id: 'caddy',
     label: 'Caddy access log',
-    matches: (o) => typeof o.logger === 'string' && o.logger.startsWith('http.log.access') && typeof o.request === 'object',
+    matches: (o) =>
+      typeof o.logger === 'string' &&
+      o.logger.startsWith('http.log.access') &&
+      typeof o.request === 'object',
     paths: {
       time: ['ts'],
       status: ['status'],
@@ -220,7 +297,10 @@ const PROFILES: Profile[] = [
   {
     id: 'ecs',
     label: 'Elastic Common Schema',
-    matches: (o) => '@timestamp' in o && (lookup(o, 'http.response.status_code') !== undefined || lookup(o, 'ecs.version') !== undefined),
+    matches: (o) =>
+      '@timestamp' in o &&
+      (lookup(o, 'http.response.status_code') !== undefined ||
+        lookup(o, 'ecs.version') !== undefined),
     paths: {
       time: ['@timestamp'],
       status: ['http.response.status_code'],
@@ -237,7 +317,15 @@ const PROFILES: Profile[] = [
   },
 ];
 
-const AMBIGUOUS_DURATIONS = ['duration', 'latency', 'elapsed', 'response_time', 'responseTime', 'took', 'time_taken'];
+const AMBIGUOUS_DURATIONS = [
+  'duration',
+  'latency',
+  'elapsed',
+  'response_time',
+  'responseTime',
+  'took',
+  'time_taken',
+];
 
 function parseSample(lines: readonly string[]): Record<string, unknown>[] {
   const objects: Record<string, unknown>[] = [];
@@ -246,7 +334,8 @@ function parseSample(lines: readonly string[]): Record<string, unknown>[] {
     if (!text.startsWith('{')) continue;
     try {
       const value: unknown = JSON.parse(text);
-      if (value && typeof value === 'object' && !Array.isArray(value)) objects.push(value as Record<string, unknown>);
+      if (value && typeof value === 'object' && !Array.isArray(value))
+        objects.push(value as Record<string, unknown>);
     } catch {
       // Malformed lines are counted later; the sample only needs well-formed ones.
     }
@@ -254,7 +343,10 @@ function parseSample(lines: readonly string[]): Record<string, unknown>[] {
   return objects;
 }
 
-function resolve(candidates: Candidate[] | undefined, sample: Record<string, unknown>[]): FieldMappingEntry | undefined {
+function resolve(
+  candidates: Candidate[] | undefined,
+  sample: Record<string, unknown>[],
+): FieldMappingEntry | undefined {
   for (const c of candidates ?? []) {
     const entry = typeof c === 'string' ? { path: c } : c;
     if (sample.some((o) => scalar(lookup(o, entry.path)) !== undefined)) return entry;
@@ -264,11 +356,15 @@ function resolve(candidates: Candidate[] | undefined, sample: Record<string, unk
 
 function isAccessShaped(o: Record<string, unknown>, paths: AccessPaths): boolean {
   const status = numeric(lookup(o, String(resolveAny(paths.status, o))));
-  const hasTarget = resolveAny(paths.target, o) !== undefined || typeof lookup(o, 'request') === 'string';
+  const hasTarget =
+    resolveAny(paths.target, o) !== undefined || typeof lookup(o, 'request') === 'string';
   return status !== undefined && status >= 100 && status <= 599 && hasTarget;
 }
 
-function resolveAny(candidates: Candidate[] | undefined, o: Record<string, unknown>): string | undefined {
+function resolveAny(
+  candidates: Candidate[] | undefined,
+  o: Record<string, unknown>,
+): string | undefined {
   for (const c of candidates ?? []) {
     const path = typeof c === 'string' ? c : c.path;
     if (scalar(lookup(o, path)) !== undefined) return path;
@@ -280,10 +376,15 @@ function resolveAny(candidates: Candidate[] | undefined, o: Record<string, unkno
  * Builds a JSON access-log parser fitted to `sample`, or returns undefined when most sample lines
  * are not HTTP requests (no status code and path).
  */
-export function jsonAccessFormat(sample: readonly string[], mapping: JsonFieldMapping = {}): AccessFormat | undefined {
+export function jsonAccessFormat(
+  sample: readonly string[],
+  mapping: JsonFieldMapping = {},
+): AccessFormat | undefined {
   const objects = parseSample(sample);
   if (!objects.length) return undefined;
-  const profile = PROFILES.find((p) => objects.filter((o) => p.matches(o)).length / objects.length >= 0.8);
+  const profile = PROFILES.find(
+    (p) => objects.filter((o) => p.matches(o)).length / objects.length >= 0.8,
+  );
   const paths: AccessPaths = profile ? { ...GENERIC, ...profile.paths } : GENERIC;
   const shaped = objects.filter((o) => isAccessShaped(o, paths)).length;
   if (shaped / objects.length < 0.8 && !mapping.status) return undefined;
@@ -298,7 +399,9 @@ export function jsonAccessFormat(sample: readonly string[], mapping: JsonFieldMa
   }
   const notes: string[] = [];
   if (!fields.has('durationMs')) {
-    const ambiguous = AMBIGUOUS_DURATIONS.find((k) => objects.some((o) => numeric(o[k]) !== undefined));
+    const ambiguous = AMBIGUOUS_DURATIONS.find((k) =>
+      objects.some((o) => numeric(o[k]) !== undefined),
+    );
     if (ambiguous) notes.push(`ambiguous-duration:${ambiguous}`);
   }
   const get = (key: AccessField | 'request', o: Record<string, unknown>) => {
@@ -374,13 +477,72 @@ export function jsonAccessFormat(sample: readonly string[], mapping: JsonFieldMa
 // ---------------------------------------------------------------------------------------------
 
 const EVENT_PATHS = {
-  time: ['@timestamp', 'timestamp', 'time', 'ts', 'date', 'datetime', 't', '__REALTIME_TIMESTAMP', 'eventTime', 'asctime'],
-  level: ['level', 'log.level', 'severity', 'lvl', 'levelname', 'loglevel', 'level_name', 'severity_text', 'SeverityText', 'PRIORITY'],
+  time: [
+    '@timestamp',
+    'timestamp',
+    'time',
+    'ts',
+    'date',
+    'datetime',
+    't',
+    '__REALTIME_TIMESTAMP',
+    'eventTime',
+    'asctime',
+  ],
+  level: [
+    'level',
+    'log.level',
+    'severity',
+    'lvl',
+    'levelname',
+    'loglevel',
+    'level_name',
+    'severity_text',
+    'SeverityText',
+    'PRIORITY',
+  ],
   message: ['message', 'msg', '@message', 'MESSAGE', 'event', 'text', 'body', 'Body', 'log'],
-  errorMessage: ['err.message', 'error.message', 'exception.message', 'context.exception.message', 'error'],
-  exception: ['err.type', 'err.name', 'error.type', 'error.kind', 'error.name', 'exception.class', 'exception.type', 'exc_type', 'context.exception.class', 'error_class'],
-  stack: ['err.stack', 'error.stack', 'error.stack_trace', 'stack_trace', 'stack', 'exception.stacktrace', 'exception.trace', 'exc_info', 'context.exception.trace'],
-  source: ['logger', 'log.logger', 'logger_name', 'name', 'channel', 'SYSLOG_IDENTIFIER', 'service.name', 'service', 'component'],
+  errorMessage: [
+    'err.message',
+    'error.message',
+    'exception.message',
+    'context.exception.message',
+    'error',
+  ],
+  exception: [
+    'err.type',
+    'err.name',
+    'error.type',
+    'error.kind',
+    'error.name',
+    'exception.class',
+    'exception.type',
+    'exc_type',
+    'context.exception.class',
+    'error_class',
+  ],
+  stack: [
+    'err.stack',
+    'error.stack',
+    'error.stack_trace',
+    'stack_trace',
+    'stack',
+    'exception.stacktrace',
+    'exception.trace',
+    'exc_info',
+    'context.exception.trace',
+  ],
+  source: [
+    'logger',
+    'log.logger',
+    'logger_name',
+    'name',
+    'channel',
+    'SYSLOG_IDENTIFIER',
+    'service.name',
+    'service',
+    'component',
+  ],
   file: ['context.exception.file', 'file', 'log.origin.file.name'],
   line: ['context.exception.line', 'line', 'log.origin.file.line'],
 };
@@ -393,16 +555,35 @@ function levelFrom(value: unknown, path: string): { level: Level; label: string 
   if (Number.isFinite(n)) {
     // journald/syslog priorities are 0–7; pino/bunyan levels are 10–60.
     if (path === 'PRIORITY' || n <= 7) {
-      const syslog: Level[] = ['fatal', 'fatal', 'fatal', 'error', 'warning', 'notice', 'info', 'debug'];
+      const syslog: Level[] = [
+        'fatal',
+        'fatal',
+        'fatal',
+        'error',
+        'warning',
+        'notice',
+        'info',
+        'debug',
+      ];
       return { level: syslog[n] ?? 'unknown', label };
     }
-    const pino: Record<number, Level> = { 10: 'debug', 20: 'debug', 30: 'info', 40: 'warning', 50: 'error', 60: 'fatal' };
+    const pino: Record<number, Level> = {
+      10: 'debug',
+      20: 'debug',
+      30: 'info',
+      40: 'warning',
+      50: 'error',
+      60: 'fatal',
+    };
     return { level: pino[n] ?? 'unknown', label };
   }
   return { level: normalizeLevel(label), label };
 }
 
-export function jsonEventFormat(sample: readonly string[], mapping: JsonFieldMapping = {}): EventFormat | undefined {
+export function jsonEventFormat(
+  sample: readonly string[],
+  mapping: JsonFieldMapping = {},
+): EventFormat | undefined {
   const objects = parseSample(sample);
   if (!objects.length) return undefined;
   const pick = (key: keyof typeof EVENT_PATHS) => resolve(EVENT_PATHS[key], objects)?.path;
@@ -457,7 +638,12 @@ export function jsonEventFormat(sample: readonly string[], mapping: JsonFieldMap
       const exception = paths.exception ? nonEmpty(lookup(o, paths.exception)) : undefined;
       if (exception) record.exception = exception;
       const stack = paths.stack ? lookup(o, paths.stack) : undefined;
-      const stackLines = typeof stack === 'string' ? stack.split('\n') : Array.isArray(stack) ? stack.map(String) : undefined;
+      const stackLines =
+        typeof stack === 'string'
+          ? stack.split('\n')
+          : Array.isArray(stack)
+            ? stack.map(String)
+            : undefined;
       if (stackLines?.length) record.detail = stackLines.slice(0, 200);
       const file = paths.file ? nonEmpty(lookup(o, paths.file)) : undefined;
       const lineNo = paths.line ? numeric(lookup(o, paths.line)) : undefined;

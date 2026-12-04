@@ -9,9 +9,12 @@ import type { ReportEvidence, ReportFinding, ReportTable, SupportReport } from '
 // ---------------------------------------------------------------------------------------------
 // Markdown
 
-/** Escapes text so Markdown and embedded HTML render literally. */
+/**
+ * Escapes text so Markdown and embedded HTML render literally. Parentheses and # need no escape:
+ * with [ and ] escaped no link can form, and this text never starts a line.
+ */
 export function markdownText(text: string): string {
-  return text.replace(/[\\`*_{}[\]<>()#+!|~]/g, '\\$&').replace(/\r?\n/g, ' ');
+  return text.replace(/[\\`*_[\]<>|~]/g, '\\$&').replace(/\r?\n/g, ' ');
 }
 
 /** Inline code span with a fence longer than any backtick run inside, so nothing breaks out. */
@@ -24,7 +27,11 @@ export function markdownCode(text: string, inTable = false): string {
   return `${fence}${pad}${value}${pad}${fence}`;
 }
 
-function formatCell(value: string | number | null, type: ReportTable['columns'][number]['type'], locale: Locale): string {
+function formatCell(
+  value: string | number | null,
+  type: ReportTable['columns'][number]['type'],
+  locale: Locale,
+): string {
   if (value === null) return '—';
   const f = formatter(locale);
   if (typeof value === 'number') {
@@ -36,15 +43,32 @@ function formatCell(value: string | number | null, type: ReportTable['columns'][
   return value;
 }
 
+const DURATION_KEYS = new Set(['waitMs', 'totalMs', 'p95', 'mean', 'max']);
+const BYTE_KEYS = new Set(['bytes', 'contentBytes']);
+
+/** "requests: 158, share: 25%": known keys translated, shares as percentages, times and sizes with units. */
+export function evidenceDetail(detail: Record<string, string | number>, locale: Locale): string {
+  const f = formatter(locale);
+  const names = catalog(locale).labels.detail;
+  const value = (key: string, v: string | number) => {
+    if (typeof v !== 'number') return v;
+    if (key === 'share') return f.pct(v);
+    if (DURATION_KEYS.has(key)) return f.ms(v);
+    if (BYTE_KEYS.has(key)) return f.bytes(v);
+    return f.n(v, 2);
+  };
+  return Object.entries(detail)
+    .map(([k, v]) => `${names[k] ?? k}: ${value(k, v)}`)
+    .join(', ');
+}
+
 function evidenceLine(e: ReportEvidence, locale: Locale, md: boolean): string {
   const f = formatter(locale);
   const parts = [md ? markdownCode(e.text) : e.text];
   if (e.status !== undefined) parts.push(`→ ${e.status}`);
   if (e.count !== undefined) parts.push(`× ${f.n(e.count)}`);
   if (e.detail && Object.keys(e.detail).length) {
-    const detail = Object.entries(e.detail)
-      .map(([k, v]) => `${k}: ${typeof v === 'number' ? f.n(v, 2) : v}`)
-      .join(', ');
+    const detail = evidenceDetail(e.detail, locale);
     parts.push(md ? `(${markdownText(detail)})` : `(${detail})`);
   }
   return parts.join(' ');
@@ -52,7 +76,10 @@ function evidenceLine(e: ReportEvidence, locale: Locale, md: boolean): string {
 
 function markdownFinding(finding: ReportFinding, index: number, locale: Locale): string[] {
   const l = catalog(locale).labels;
-  const lines = [`### ${index}. ${l.severity[finding.severity]}: ${markdownText(finding.title)}`, ''];
+  const lines = [
+    `### ${index}. ${l.severity[finding.severity]}: ${markdownText(finding.title)}`,
+    '',
+  ];
   lines.push(`**${l.report.observed}:** ${markdownText(finding.observed)}`, '');
   if (finding.evidence.length) {
     lines.push(`**${l.report.evidence}:**`, '');
@@ -85,7 +112,9 @@ function markdownTable(table: ReportTable, locale: Locale): string[] {
         .map((cell, i) => {
           const column = table.columns[i]!;
           const text = formatCell(cell, column.type, locale);
-          return column.type === 'text' && typeof cell === 'string' ? markdownCode(text, true) : markdownText(text);
+          return column.type === 'text' && typeof cell === 'string'
+            ? markdownCode(text, true)
+            : markdownText(text);
         })
         .join(' | ')} |`,
   );
@@ -97,16 +126,23 @@ export function renderMarkdown(report: SupportReport): string {
   const l = catalog(locale).labels.report;
   const f = formatter(locale);
   const out: string[] = [`# ${markdownText(report.title)}`, ''];
-  out.push(`${l.generated}: ${report.generatedAt.slice(0, 19).replace('T', ' ')} UTC · SupportKit ${report.generator.version}`, '');
+  out.push(
+    `${l.generated}: ${report.generatedAt.slice(0, 19).replace('T', ' ')} UTC · SupportKit ${report.generator.version}`,
+    '',
+  );
   out.push(`> ${markdownText(l.notAnonymous)}`, '');
 
   out.push(`## ${l.input}`, '');
   for (const input of report.inputs) {
     const name = input.name ? `${markdownCode(input.name)} — ` : '';
     const how = input.detected ? l.detected : l.chosen;
-    out.push(`- ${name}${markdownText(input.formatLabel)} (${how}); ${l.records.toLowerCase()}: ${f.n(input.records)}`);
+    out.push(
+      `- ${name}${markdownText(input.formatLabel)} (${how}); ${l.records.toLowerCase()}: ${f.n(input.records)}`,
+    );
     if (input.lines !== undefined) {
-      out.push(`  ${l.lines}: ${f.n(input.lines)}; ${l.invalid.toLowerCase()}: ${f.n(input.invalidLines ?? 0)}; ${l.skipped.toLowerCase()}: ${f.n(input.skippedLines ?? 0)}; ${l.oversized.toLowerCase()}: ${f.n(input.oversizedLines ?? 0)}`);
+      out.push(
+        `  ${l.lines}: ${f.n(input.lines)}; ${l.invalid.toLowerCase()}: ${f.n(input.invalidLines ?? 0)}; ${l.skipped.toLowerCase()}: ${f.n(input.skippedLines ?? 0)}; ${l.oversized.toLowerCase()}: ${f.n(input.oversizedLines ?? 0)}`,
+      );
     }
   }
   if (report.timeRange) {
@@ -116,7 +152,8 @@ export function renderMarkdown(report: SupportReport): string {
 
   if (report.metrics.length) {
     out.push(`## ${l.metrics}`, '');
-    for (const m of report.metrics) out.push(`- **${markdownText(m.label)}:** ${markdownText(m.display)}`);
+    for (const m of report.metrics)
+      out.push(`- **${markdownText(m.label)}:** ${markdownText(m.display)}`);
     out.push('');
   }
 
@@ -168,7 +205,8 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0}dt{c
 
 function htmlFinding(finding: ReportFinding, locale: Locale): string {
   const l = catalog(locale).labels;
-  const list = (items: string[]) => `<ul>${items.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>`;
+  const list = (items: string[]) =>
+    `<ul>${items.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>`;
   return `<section class="finding">
 <h3><span class="sev ${finding.severity}">${escapeHtml(l.severity[finding.severity])}</span>${escapeHtml(finding.title)}</h3>
 <p class="label">${escapeHtml(l.report.observed)}</p><p>${escapeHtml(finding.observed)}</p>
@@ -191,7 +229,9 @@ function htmlTable(table: ReportTable, locale: Locale): string {
           .map((cell, i) => {
             const column = table.columns[i]!;
             const text = escapeHtml(formatCell(cell, column.type, locale));
-            return numeric(column.type) ? `<td class="n">${text}</td>` : `<td>${column.type === 'text' ? `<code>${text}</code>` : text}</td>`;
+            return numeric(column.type)
+              ? `<td class="n">${text}</td>`
+              : `<td>${column.type === 'text' ? `<code>${text}</code>` : text}</td>`;
           })
           .join('')}</tr>`,
     )
@@ -208,9 +248,14 @@ export function renderHtml(report: SupportReport): string {
   const l = catalog(locale).labels.report;
   const f = formatter(locale);
   const inputs = report.inputs
-    .map((input) => `<li>${input.name ? `<code>${escapeHtml(input.name)}</code> — ` : ''}${escapeHtml(input.formatLabel)} (${escapeHtml(input.detected ? l.detected : l.chosen)}); ${escapeHtml(l.records.toLowerCase())}: ${escapeHtml(f.n(input.records))}${input.lines !== undefined ? `; ${escapeHtml(l.invalid.toLowerCase())}: ${escapeHtml(f.n(input.invalidLines ?? 0))}` : ''}</li>`)
+    .map(
+      (input) =>
+        `<li>${input.name ? `<code>${escapeHtml(input.name)}</code> — ` : ''}${escapeHtml(input.formatLabel)} (${escapeHtml(input.detected ? l.detected : l.chosen)}); ${escapeHtml(l.records.toLowerCase())}: ${escapeHtml(f.n(input.records))}${input.lines !== undefined ? `; ${escapeHtml(l.invalid.toLowerCase())}: ${escapeHtml(f.n(input.invalidLines ?? 0))}` : ''}</li>`,
+    )
     .join('');
-  const metrics = report.metrics.map((m) => `<dt>${escapeHtml(m.label)}</dt><dd>${escapeHtml(m.display)}</dd>`).join('');
+  const metrics = report.metrics
+    .map((m) => `<dt>${escapeHtml(m.label)}</dt><dd>${escapeHtml(m.display)}</dd>`)
+    .join('');
   return `<!DOCTYPE html>
 <html lang="${locale === 'sr' ? 'sr-Latn' : 'en'}">
 <head>
@@ -236,7 +281,15 @@ ${report.hypotheses.length ? `<h2>${escapeHtml(l.hypotheses)}</h2>${report.hypot
 ${report.tables.map((t) => htmlTable(t, locale)).join('\n')}
 ${report.limitations.length ? `<h2>${escapeHtml(l.limitations)}</h2><ul>${report.limitations.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>` : ''}
 <h2>${escapeHtml(l.redaction)}</h2>
-<ul>${report.redaction.notices.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}${Object.keys(report.redaction.counts).length ? `<li>${escapeHtml(Object.entries(report.redaction.counts).map(([k, v]) => `${k}: ${f.n(v)}`).join(', '))}</li>` : ''}</ul>
+<ul>${report.redaction.notices.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}${
+    Object.keys(report.redaction.counts).length
+      ? `<li>${escapeHtml(
+          Object.entries(report.redaction.counts)
+            .map(([k, v]) => `${k}: ${f.n(v)}`)
+            .join(', '),
+        )}</li>`
+      : ''
+  }</ul>
 </main>
 </body>
 </html>
@@ -255,12 +308,15 @@ export function csvCell(value: string | number | null): string {
   if (value === null) return '';
   if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '';
   let text = value;
-  if (/^[\s ]*[=+\-@\t\r＝＋－＠]/.test(text)) text = `'${text}`;
+  if (/^[\s\u00a0]*[=+\-@\t\r\uff1d\uff0b\uff0d\uff20]/.test(text)) text = `'${text}`;
   return /[",\r\n]/.test(text) || text !== value ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 export function renderCsv(table: ReportTable, options: { bom?: boolean } = {}): string {
-  const lines = [table.columns.map((c) => csvCell(c.label)).join(','), ...table.rows.map((row) => row.map(csvCell).join(','))];
+  const lines = [
+    table.columns.map((c) => csvCell(c.label)).join(','),
+    ...table.rows.map((row) => row.map(csvCell).join(',')),
+  ];
   return `${options.bom ? '﻿' : ''}${lines.join('\r\n')}\r\n`;
 }
 

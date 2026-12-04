@@ -96,12 +96,19 @@ export type SpecialFile = 'robots' | 'sitemaps' | 'feeds' | 'llms';
 export function specialFile(path: string): SpecialFile | undefined {
   const p = path.toLowerCase();
   if (p === '/robots.txt') return 'robots';
-  if (/(^|\/)[^/]*sitemap[^/]*\.(xml|xml\.gz|txt)$/.test(p) || p === '/sitemap' || p === '/sitemap/') return 'sitemaps';
+  if (
+    /(^|\/)[^/]*sitemap[^/]*\.(xml|xml\.gz|txt)$/.test(p) ||
+    p === '/sitemap' ||
+    p === '/sitemap/'
+  )
+    return 'sitemaps';
   if (p === '/llms.txt' || p === '/llms-full.txt') return 'llms';
   if (
     /(^|\/)(feed|rss|atom)(\/|\.xml)?$/.test(p) ||
     /\.(rss|atom)$/.test(p) ||
-    /(^|\/)[^/]*(product|merchant|catalog|shopping)[^/]*feed[^/]*\.(xml|csv|tsv|txt|json)$/.test(p) ||
+    /(^|\/)[^/]*(product|merchant|catalog|shopping)[^/]*feed[^/]*\.(xml|csv|tsv|txt|json)$/.test(
+      p,
+    ) ||
     p === '/products.json'
   ) {
     return 'feeds';
@@ -114,9 +121,18 @@ export function specialFile(path: string): SpecialFile | undefined {
  * expected answer; a 200 deserves a look.
  */
 const PROBES: [RegExp, 'secret' | 'software'][] = [
-  [/^\/(\.env(\.[\w-]+)?|\.git\/(config|HEAD|index)|\.svn\/entries|\.hg\/|\.DS_Store|\.htpasswd|\.aws\/credentials|config\.json|credentials\.json|wp-config\.php\.(bak|old|save|swp|txt)|[\w-]*\.(sql|sql\.gz|bak|old|tar\.gz|tgz|zip|7z|rar))$/i, 'secret'],
-  [/^\/(phpinfo\.php|info\.php|server-status|actuator(\/.*)?|\.well-known\/security\.txt\/\.\.)$/i, 'secret'],
-  [/^\/(wp-login\.php|xmlrpc\.php|wp-admin\/(setup-config|install)\.php|phpmyadmin\/?.*|pma\/?|adminer\.php|vendor\/phpunit\/.*|cgi-bin\/.*|boaform\/.*|hnap1\/?|owa\/.*|solr\/.*|console\/?|\.vscode\/.*|telescope\/.*|_ignition\/.*)$/i, 'software'],
+  [
+    /^\/(\.env(\.[\w-]+)?|\.git\/(config|HEAD|index)|\.svn\/entries|\.hg\/|\.DS_Store|\.htpasswd|\.aws\/credentials|config\.json|credentials\.json|wp-config\.php\.(bak|old|save|swp|txt)|[\w-]*\.(sql|sql\.gz|bak|old|tar\.gz|tgz|zip|7z|rar))$/i,
+    'secret',
+  ],
+  [
+    /^\/(phpinfo\.php|info\.php|server-status|actuator(\/.*)?|\.well-known\/security\.txt\/\.\.)$/i,
+    'secret',
+  ],
+  [
+    /^\/(wp-login\.php|xmlrpc\.php|wp-admin\/(setup-config|install)\.php|phpmyadmin\/?.*|pma\/?|adminer\.php|vendor\/phpunit\/.*|cgi-bin\/.*|boaform\/.*|hnap1\/?|owa\/.*|solr\/.*|console\/?|\.vscode\/.*|telescope\/.*|_ignition\/.*)$/i,
+    'software',
+  ],
 ];
 
 export function probeKind(path: string): 'secret' | 'software' | undefined {

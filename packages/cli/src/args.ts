@@ -1,6 +1,17 @@
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 
-export const COMMANDS = ['logs', 'errors', 'crawlers', 'har', 'report', 'prompt', 'sanitize', 'formats', 'ranges', 'verify-dns'] as const;
+export const COMMANDS = [
+  'logs',
+  'errors',
+  'crawlers',
+  'har',
+  'report',
+  'prompt',
+  'sanitize',
+  'formats',
+  'ranges',
+  'verify-dns',
+] as const;
 export type Command = (typeof COMMANDS)[number];
 
 export class UsageError extends Error {
@@ -77,28 +88,39 @@ export function parse(argv: string[]): Parsed {
   let values;
   let positionals;
   try {
-    ({ values, positionals } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: true }));
+    ({ values, positionals } = parseArgs({
+      args: argv,
+      options: OPTIONS,
+      allowPositionals: true,
+      strict: true,
+    }));
   } catch (error) {
     throw new UsageError((error as Error).message.replace(/^TypeError \[[A-Z_]+\]: /, ''));
   }
   const [first, ...rest] = positionals;
   if (first === undefined) return { files: [], options: values as Options };
   if (!(COMMANDS as readonly string[]).includes(first)) {
-    throw new UsageError(`Unknown command "${first}". Run "supportkit --help" for the list of commands.`);
+    throw new UsageError(
+      `Unknown command "${first}". Run "supportkit --help" for the list of commands.`,
+    );
   }
   return { command: first as Command, files: rest, options: values as Options };
 }
 
 /** `--status 5xx,404 --status 499` → ['5xx', '404', '499']. */
 export function list(values: string[] | undefined): string[] | undefined {
-  const out = values?.flatMap((v) => v.split(',')).map((v) => v.trim()).filter(Boolean);
+  const out = values
+    ?.flatMap((v) => v.split(','))
+    .map((v) => v.trim())
+    .filter(Boolean);
   return out?.length ? out : undefined;
 }
 
 export function positiveInt(value: string | undefined, name: string): number | undefined {
   if (value === undefined) return undefined;
   const n = Number(value);
-  if (!Number.isInteger(n) || n <= 0) throw new UsageError(`--${name} must be a positive whole number.`);
+  if (!Number.isInteger(n) || n <= 0)
+    throw new UsageError(`--${name} must be a positive whole number.`);
   return n;
 }
 
@@ -112,9 +134,14 @@ export function byteSize(value: string | undefined, name: string): number | unde
   return Math.round(Number(m[1]) * factor);
 }
 
-export function oneOf<T extends string>(value: string | undefined, allowed: readonly T[], name: string): T | undefined {
+export function oneOf<T extends string>(
+  value: string | undefined,
+  allowed: readonly T[],
+  name: string,
+): T | undefined {
   if (value === undefined) return undefined;
-  if (!(allowed as readonly string[]).includes(value)) throw new UsageError(`--${name} must be one of: ${allowed.join(', ')}.`);
+  if (!(allowed as readonly string[]).includes(value))
+    throw new UsageError(`--${name} must be one of: ${allowed.join(', ')}.`);
   return value as T;
 }
 
@@ -162,7 +189,7 @@ Output
   --force               Allow replacing an existing output file
   --lang <en|sr>        Language of reports and prompts (default en)
   --top <n>             Rows per table
-  --table <id>          Table for CSV output: status-codes, top-paths, crawlers, error-groups, har-requests
+  --table <id>          Table for CSV output: status-codes, top-paths, error-paths, crawlers, error-groups, har-requests
   --bom                 Start CSV with a byte-order mark (helps Excel with non-ASCII text)
 
 Redaction (report, prompt, sanitize)

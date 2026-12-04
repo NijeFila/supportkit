@@ -14,7 +14,15 @@ import { harFindings } from './findings.js';
  */
 
 export type TimingPhase = 'blocked' | 'dns' | 'connect' | 'ssl' | 'send' | 'wait' | 'receive';
-export const TIMING_PHASES: TimingPhase[] = ['blocked', 'dns', 'connect', 'ssl', 'send', 'wait', 'receive'];
+export const TIMING_PHASES: TimingPhase[] = [
+  'blocked',
+  'dns',
+  'connect',
+  'ssl',
+  'send',
+  'wait',
+  'receive',
+];
 
 export interface HarHeader {
   name: string;
@@ -49,7 +57,14 @@ export interface HarRequestRow {
   contentSize?: number;
   contentEncoding?: string;
   fromCache?: string;
-  cache: { cacheControl?: string; expires?: boolean; etag?: boolean; lastModified?: boolean; age?: number; cdnStatus?: string };
+  cache: {
+    cacheControl?: string;
+    expires?: boolean;
+    etag?: boolean;
+    lastModified?: boolean;
+    age?: number;
+    cdnStatus?: string;
+  };
   redirectURL?: string;
   error?: string;
   crossOrigin: boolean;
@@ -75,11 +90,21 @@ export interface RedirectChain {
   totalMs: number;
 }
 
-export interface HarAnalysisOptions extends Pick<LineReaderOptions, 'signal' | 'onProgress' | 'totalBytes' | 'limits'> {}
+export type HarAnalysisOptions = Pick<
+  LineReaderOptions,
+  'signal' | 'onProgress' | 'totalBytes' | 'limits'
+>;
 
 export interface HarAnalysis {
   kind: 'har';
-  input: { version?: string; creator?: string; browser?: string; entries: number; pages: number; bytes: number };
+  input: {
+    version?: string;
+    creator?: string;
+    browser?: string;
+    entries: number;
+    pages: number;
+    bytes: number;
+  };
   coverage: {
     entries: number;
     entriesKept: number;
@@ -115,14 +140,16 @@ export interface HarAnalysis {
 
 type Json = Record<string, unknown>;
 
-const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+const num = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) ? v : undefined;
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
 
 export function headerValue(headers: unknown, name: string): string | undefined {
   if (!Array.isArray(headers)) return undefined;
   const lower = name.toLowerCase();
   for (const h of headers) {
-    if (h && typeof h === 'object' && String((h as Json).name).toLowerCase() === lower) return String((h as Json).value ?? '');
+    if (h && typeof h === 'object' && String((h as Json).name).toLowerCase() === lower)
+      return String((h as Json).value ?? '');
   }
   return undefined;
 }
@@ -133,7 +160,8 @@ function inferType(mime: string | undefined, url: string): string {
   if (m.includes('css')) return 'stylesheet';
   if (m.includes('javascript') || m.includes('ecmascript')) return 'script';
   if (m.startsWith('image/')) return 'image';
-  if (m.startsWith('font/') || m.includes('woff') || /\.(woff2?|ttf|otf)(\?|$)/i.test(url)) return 'font';
+  if (m.startsWith('font/') || m.includes('woff') || /\.(woff2?|ttf|otf)(\?|$)/i.test(url))
+    return 'font';
   if (m.startsWith('video/') || m.startsWith('audio/')) return 'media';
   if (m.includes('json') || m.includes('xml')) return 'data';
   return 'other';
@@ -158,7 +186,12 @@ function reviver(key: string, value: unknown): unknown {
   return value;
 }
 
-function toRow(raw: Json, index: number, t0: number, pageOrigin: string | undefined): HarRequestRow | undefined {
+function toRow(
+  raw: Json,
+  index: number,
+  t0: number,
+  pageOrigin: string | undefined,
+): HarRequestRow | undefined {
   const request = raw.request as Json | undefined;
   const response = raw.response as Json | undefined;
   const url = str(request?.url);
@@ -179,13 +212,20 @@ function toRow(raw: Json, index: number, t0: number, pageOrigin: string | undefi
   const reqHeaders = request.headers;
   const bodySize = num(response.bodySize);
   const headersSize = num(response.headersSize);
-  const transfer = num(raw._transferSize) ?? (bodySize !== undefined && bodySize >= 0 ? bodySize + (headersSize && headersSize > 0 ? headersSize : 0) : undefined);
+  const transfer =
+    num(raw._transferSize) ??
+    (bodySize !== undefined && bodySize >= 0
+      ? bodySize + (headersSize && headersSize > 0 ? headersSize : 0)
+      : undefined);
   const contentSize = num(content.size);
   const redirect = str(response.redirectURL) || headerValue(headers, 'location');
   const error = str(response._error) ?? str(raw._error);
   const origin = parsed?.origin;
   const age = Number(headerValue(headers, 'age'));
-  const cdnStatus = headerValue(headers, 'cf-cache-status') ?? headerValue(headers, 'x-cache') ?? headerValue(headers, 'x-cache-status');
+  const cdnStatus =
+    headerValue(headers, 'cf-cache-status') ??
+    headerValue(headers, 'x-cache') ??
+    headerValue(headers, 'x-cache-status');
   const row: HarRequestRow = {
     index,
     ...(str(raw.pageref) ? { pageref: str(raw.pageref)! } : {}),
@@ -194,23 +234,32 @@ function toRow(raw: Json, index: number, t0: number, pageOrigin: string | undefi
     totalMs: Math.max(0, num(raw.time) ?? 0),
     method: str(request.method)?.toUpperCase() ?? 'GET',
     url,
-    urlKey: parsed ? `${parsed.origin}${normalizeTarget(parsed.pathname + parsed.search)}` : normalizeTarget(url),
+    urlKey: parsed
+      ? `${parsed.origin}${normalizeTarget(parsed.pathname + parsed.search)}`
+      : normalizeTarget(url),
     scheme: parsed?.protocol.replace(':', '') ?? '',
     host: parsed?.host ?? '',
     status: num(response.status) ?? 0,
     ...(str(response.statusText) ? { statusText: str(response.statusText)! } : {}),
-    ...(str(response.httpVersion) || str(request.httpVersion) ? { httpVersion: (str(response.httpVersion) || str(request.httpVersion))! } : {}),
+    ...(str(response.httpVersion) || str(request.httpVersion)
+      ? { httpVersion: (str(response.httpVersion) || str(request.httpVersion))! }
+      : {}),
     resourceType: declaredType ?? inferType(mimeType, url),
     typeSource: declaredType ? 'har' : 'mime',
     ...(mimeType ? { mimeType } : {}),
     timings,
-    timingComplete: timings.send !== undefined && timings.wait !== undefined && timings.receive !== undefined,
+    timingComplete:
+      timings.send !== undefined && timings.wait !== undefined && timings.receive !== undefined,
     ...(transfer !== undefined && transfer >= 0 ? { transferSize: transfer } : {}),
     ...(contentSize !== undefined && contentSize >= 0 ? { contentSize } : {}),
-    ...(headerValue(headers, 'content-encoding') ? { contentEncoding: headerValue(headers, 'content-encoding')!.toLowerCase() } : {}),
+    ...(headerValue(headers, 'content-encoding')
+      ? { contentEncoding: headerValue(headers, 'content-encoding')!.toLowerCase() }
+      : {}),
     ...(str(raw._fromCache) ? { fromCache: str(raw._fromCache)! } : {}),
     cache: {
-      ...(headerValue(headers, 'cache-control') ? { cacheControl: headerValue(headers, 'cache-control')! } : {}),
+      ...(headerValue(headers, 'cache-control')
+        ? { cacheControl: headerValue(headers, 'cache-control')! }
+        : {}),
       ...(headerValue(headers, 'expires') ? { expires: true } : {}),
       ...(headerValue(headers, 'etag') ? { etag: true } : {}),
       ...(headerValue(headers, 'last-modified') ? { lastModified: true } : {}),
@@ -222,12 +271,20 @@ function toRow(raw: Json, index: number, t0: number, pageOrigin: string | undefi
     crossOrigin: Boolean(pageOrigin && origin && origin !== pageOrigin),
     cors: {
       ...(headerValue(reqHeaders, 'origin') ? { origin: headerValue(reqHeaders, 'origin')! } : {}),
-      ...(headerValue(headers, 'access-control-allow-origin') ? { allowOrigin: headerValue(headers, 'access-control-allow-origin')! } : {}),
-      ...(headerValue(headers, 'access-control-allow-credentials') ? { allowCredentials: headerValue(headers, 'access-control-allow-credentials')! } : {}),
+      ...(headerValue(headers, 'access-control-allow-origin')
+        ? { allowOrigin: headerValue(headers, 'access-control-allow-origin')! }
+        : {}),
+      ...(headerValue(headers, 'access-control-allow-credentials')
+        ? { allowCredentials: headerValue(headers, 'access-control-allow-credentials')! }
+        : {}),
     },
-    ...(str(raw.serverIPAddress) ? { serverIp: str(raw.serverIPAddress)!.replace(/^\[|\]$/g, '') } : {}),
+    ...(str(raw.serverIPAddress)
+      ? { serverIp: str(raw.serverIPAddress)!.replace(/^\[|\]$/g, '') }
+      : {}),
     ...(str(raw._priority) ? { priority: str(raw._priority)! } : {}),
-    ...(str((raw._initiator as Json | undefined)?.type) ? { initiator: str((raw._initiator as Json).type)! } : {}),
+    ...(str((raw._initiator as Json | undefined)?.type)
+      ? { initiator: str((raw._initiator as Json).type)! }
+      : {}),
   };
   return row;
 }
@@ -244,13 +301,19 @@ function redirectChains(rows: HarRequestRow[]): RedirectChain[] {
   const chains: RedirectChain[] = [];
   const consumed = new Set<number>();
   for (const row of rows) {
-    if (consumed.has(row.index) || row.status < 300 || row.status >= 400 || !row.redirectURL) continue;
+    if (consumed.has(row.index) || row.status < 300 || row.status >= 400 || !row.redirectURL)
+      continue;
     const chain = [row];
     let current = row;
     while (current.status >= 300 && current.status < 400 && current.redirectURL) {
       const target = resolveRedirect(current.redirectURL, current.url);
       const next = rows.find(
-        (r) => r.startMs >= current.startMs && r.index > current.index && !consumed.has(r.index) && target !== undefined && r.url === target,
+        (r) =>
+          r.startMs >= current.startMs &&
+          r.index > current.index &&
+          !consumed.has(r.index) &&
+          target !== undefined &&
+          r.url === target,
       );
       if (!next || chain.length > 20) break;
       chain.push(next);
@@ -273,7 +336,8 @@ function duplicates(rows: HarRequestRow[]): HarAnalysis['duplicates'] {
   const byKey = new Map<string, number[]>();
   for (const row of rows) {
     // Cached and revalidated responses cost little; only real repeat downloads count.
-    if (row.fromCache || row.status === 304 || row.method === 'OPTIONS' || row.status === 0) continue;
+    if (row.fromCache || row.status === 304 || row.method === 'OPTIONS' || row.status === 0)
+      continue;
     const key = `${row.method} ${row.url.replace(/#.*$/, '')}`;
     const list = byKey.get(key) ?? [];
     list.push(row.index);
@@ -289,7 +353,10 @@ function rank<T extends { key: string; count: number }>(map: Map<string, T>): T[
   return [...map.values()].sort((a, b) => b.count - a.count);
 }
 
-export async function analyzeHar(source: ByteSource | object, options: HarAnalysisOptions = {}): Promise<HarAnalysis> {
+export async function analyzeHar(
+  source: ByteSource | object,
+  options: HarAnalysisOptions = {},
+): Promise<HarAnalysis> {
   const limits = resolveLimits(options.limits);
   let parsed: unknown;
   let bytes = 0;
@@ -301,16 +368,24 @@ export async function analyzeHar(source: ByteSource | object, options: HarAnalys
     try {
       parsed = JSON.parse(text, reviver);
     } catch (error) {
-      throw new InputError('invalid-har', `The file is not valid JSON: ${(error as Error).message}`);
+      throw new InputError(
+        'invalid-har',
+        `The file is not valid JSON: ${(error as Error).message}`,
+      );
     }
   }
   const log = (parsed as Json | null)?.log as Json | undefined;
   if (!log || !Array.isArray(log.entries)) {
-    throw new InputError('invalid-har', 'The file is JSON but not a HAR: it has no log.entries list.');
+    throw new InputError(
+      'invalid-har',
+      'The file is JSON but not a HAR: it has no log.entries list.',
+    );
   }
   const rawEntries = log.entries as Json[];
   const rawPages = Array.isArray(log.pages) ? (log.pages as Json[]) : [];
-  const starts = rawEntries.map((e) => Date.parse(str(e?.startedDateTime) ?? '')).filter(Number.isFinite);
+  const starts = rawEntries
+    .map((e) => Date.parse(str(e?.startedDateTime) ?? ''))
+    .filter(Number.isFinite);
   const t0 = starts.length ? Math.min(...starts) : 0;
 
   const pages: HarPage[] = rawPages.map((p) => {
@@ -331,11 +406,14 @@ export async function analyzeHar(source: ByteSource | object, options: HarAnalys
   const firstDocument = rawEntries.find((e) => {
     const r = e?.response as Json | undefined;
     const status = num(r?.status) ?? 0;
-    const type = str(e?._resourceType) ?? inferType(str((r?.content as Json | undefined)?.mimeType), '');
+    const type =
+      str(e?._resourceType) ?? inferType(str((r?.content as Json | undefined)?.mimeType), '');
     return type === 'document' && status >= 200 && status < 300;
   });
   const pageOrigin =
-    originOf(str((firstDocument?.request as Json | undefined)?.url) ?? '') ?? originOf(pages[0]?.title ?? '') ?? undefined;
+    originOf(str((firstDocument?.request as Json | undefined)?.url) ?? '') ??
+    originOf(pages[0]?.title ?? '') ??
+    undefined;
 
   const rows: HarRequestRow[] = [];
   let invalid = 0;
@@ -357,7 +435,11 @@ export async function analyzeHar(source: ByteSource | object, options: HarAnalys
   let failed = 0;
   let end = 0;
   for (const row of rows) {
-    const type = byType.get(row.resourceType) ?? { key: row.resourceType, count: 0, transferBytes: 0 };
+    const type = byType.get(row.resourceType) ?? {
+      key: row.resourceType,
+      count: 0,
+      transferBytes: 0,
+    };
     type.count++;
     type.transferBytes += row.transferSize ?? 0;
     byType.set(row.resourceType, type);
@@ -395,8 +477,12 @@ export async function analyzeHar(source: ByteSource | object, options: HarAnalys
     kind: 'har',
     input: {
       ...(str(log.version) ? { version: str(log.version)! } : {}),
-      ...(creator ? { creator: [str(creator.name), str(creator.version)].filter(Boolean).join(' ') } : {}),
-      ...(browser ? { browser: [str(browser.name), str(browser.version)].filter(Boolean).join(' ') } : {}),
+      ...(creator
+        ? { creator: [str(creator.name), str(creator.version)].filter(Boolean).join(' ') }
+        : {}),
+      ...(browser
+        ? { browser: [str(browser.name), str(browser.version)].filter(Boolean).join(' ') }
+        : {}),
       entries: rawEntries.length,
       pages: pages.length,
       bytes,
@@ -406,8 +492,10 @@ export async function analyzeHar(source: ByteSource | object, options: HarAnalys
       entriesKept: kept.length,
       invalidEntries: invalid,
       timingsMissing: rows.filter((r) => Object.keys(r.timings).length === 0).length,
-      timingsPartial: rows.filter((r) => Object.keys(r.timings).length > 0 && !r.timingComplete).length,
-      sizesMissing: rows.filter((r) => r.transferSize === undefined && r.contentSize === undefined).length,
+      timingsPartial: rows.filter((r) => Object.keys(r.timings).length > 0 && !r.timingComplete)
+        .length,
+      sizesMissing: rows.filter((r) => r.transferSize === undefined && r.contentSize === undefined)
+        .length,
       resourceTypesInferred: rows.filter((r) => r.typeSource === 'mime').length,
     },
     ...(pageOrigin ? { pageOrigin } : {}),
@@ -434,5 +522,7 @@ export async function analyzeHar(source: ByteSource | object, options: HarAnalys
 }
 
 function isHarObject(value: unknown): value is { log: unknown } {
-  return typeof value === 'object' && value !== null && !(value instanceof Uint8Array) && 'log' in value;
+  return (
+    typeof value === 'object' && value !== null && !(value instanceof Uint8Array) && 'log' in value
+  );
 }

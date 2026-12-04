@@ -1,0 +1,3 @@
+Dear customer,
+your order has shipped.
+Kind regards

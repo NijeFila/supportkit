@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeAccessLog, compileAccessFilter, normalizeTarget, RangeIndex } from '../src/index.js';
+import {
+  analyzeAccessLog,
+  compileAccessFilter,
+  normalizeTarget,
+  RangeIndex,
+} from '../src/index.js';
 import { DATASETS } from '../src/crawlers/data/datasets.js';
 
 const ranges = RangeIndex.fromDatasets(DATASETS);
-const googleIp = DATASETS.find((d) => d.id === 'google-common-crawlers')!.prefixes.find((p) => p.includes('.'))!.split('/')[0]!;
-const CHROME = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const googleIp = DATASETS.find((d) => d.id === 'google-common-crawlers')!
+  .prefixes.find((p) => p.includes('.'))!
+  .split('/')[0]!;
+const CHROME =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const GOOGLEBOT = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
 
 interface Line {
@@ -19,7 +27,17 @@ interface Line {
   rt?: number;
 }
 
-function line({ ip = '198.51.100.7', minute = 0, method = 'GET', path = '/', status = 200, bytes = 1000, ua = CHROME, ref = '-', rt }: Line): string {
+function line({
+  ip = '198.51.100.7',
+  minute = 0,
+  method = 'GET',
+  path = '/',
+  status = 200,
+  bytes = 1000,
+  ua = CHROME,
+  ref = '-',
+  rt,
+}: Line): string {
   const h = String(10 + Math.floor(minute / 60)).padStart(2, '0');
   const m = String(minute % 60).padStart(2, '0');
   const timing = rt === undefined ? '' : ` rt=${rt.toFixed(3)}`;
@@ -34,9 +52,15 @@ describe('normalizeTarget', () => {
   });
 
   it('collapses identifiers that would explode cardinality or leak tokens', () => {
-    expect(normalizeTarget('/reset/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08')).toBe('/reset/:hex');
-    expect(normalizeTarget('/order/550e8400-e29b-41d4-a716-446655440000/pay')).toBe('/order/:uuid/pay');
-    expect(normalizeTarget('/verify/eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJlLXNpZ25hdHVyZQ')).toBe('/verify/:token');
+    expect(
+      normalizeTarget('/reset/9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08'),
+    ).toBe('/reset/:hex');
+    expect(normalizeTarget('/order/550e8400-e29b-41d4-a716-446655440000/pay')).toBe(
+      '/order/:uuid/pay',
+    );
+    expect(
+      normalizeTarget('/verify/eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJlLXNpZ25hdHVyZQ'),
+    ).toBe('/verify/:token');
     expect(normalizeTarget('/u/jane.doe@example.com')).toBe('/u/:email');
     expect(normalizeTarget('/product/12345')).toBe('/product/12345');
     expect(normalizeTarget('/product/12345', { groupIds: true })).toBe('/product/:id');
@@ -50,12 +74,20 @@ describe('normalizeTarget', () => {
 describe('compileAccessFilter', () => {
   it('matches status classes, ranges and exact codes', () => {
     const f = compileAccessFilter({ status: ['5xx', '404', '300-302'] });
-    expect([500, 404, 301, 200, 418].map((s) => f({ status: s }))).toEqual([true, true, true, false, false]);
+    expect([500, 404, 301, 200, 418].map((s) => f({ status: s }))).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 
   it('matches paths by prefix, glob or substring', () => {
     expect(compileAccessFilter({ path: '/api/' })({ target: '/api/v1/x' })).toBe(true);
-    expect(compileAccessFilter({ path: '/api/*/orders' })({ target: '/api/v1/orders?x=1' })).toBe(true);
+    expect(compileAccessFilter({ path: '/api/*/orders' })({ target: '/api/v1/orders?x=1' })).toBe(
+      true,
+    );
     expect(compileAccessFilter({ path: 'checkout' })({ target: '/shop/checkout' })).toBe(true);
     expect(compileAccessFilter({ path: '/api/' })({ target: '/static/api/x' })).toBe(false);
   });
@@ -64,14 +96,21 @@ describe('compileAccessFilter', () => {
 describe('analyzeAccessLog', () => {
   const lines: string[] = [];
   for (let minute = 0; minute < 120; minute++) {
-    for (let i = 0; i < 20; i++) lines.push(line({ minute, path: `/p/${i % 5}`, rt: 0.05 + i * 0.001, ip: `198.51.100.${i}` }));
+    for (let i = 0; i < 20; i++)
+      lines.push(
+        line({ minute, path: `/p/${i % 5}`, rt: 0.05 + i * 0.001, ip: `198.51.100.${i}` }),
+      );
     // An incident between 10:60 and 11:10: checkout fails.
-    if (minute >= 60 && minute < 70) for (let i = 0; i < 15; i++) lines.push(line({ minute, path: '/checkout', status: 502, rt: 30 }));
+    if (minute >= 60 && minute < 70)
+      for (let i = 0; i < 15; i++)
+        lines.push(line({ minute, path: '/checkout', status: 502, rt: 30 }));
   }
   lines.push(line({ ip: googleIp, path: '/robots.txt', ua: GOOGLEBOT, status: 503 }));
   lines.push(line({ ip: googleIp, path: '/sitemap.xml', ua: GOOGLEBOT }));
   lines.push(line({ ip: '203.0.113.66', path: '/', ua: GOOGLEBOT }));
-  lines.push(line({ ip: '203.0.113.99', path: '/.env', ua: 'curl/8.4.0', status: 200, bytes: 512 }));
+  lines.push(
+    line({ ip: '203.0.113.99', path: '/.env', ua: 'curl/8.4.0', status: 200, bytes: 512 }),
+  );
   const text = lines.join('\n');
 
   it('summarizes requests, statuses, paths, durations and clients', async () => {
@@ -86,7 +125,10 @@ describe('analyzeAccessLog', () => {
     expect(s.durations?.count).toBe(2550);
     expect(s.distinctClients).toEqual({ value: 23, exact: true });
     expect(s.bytes.total).toBe(2553 * 1000 + 512);
-    expect(result.timeRange).toEqual({ start: Date.UTC(2024, 2, 5, 10, 0), end: Date.UTC(2024, 2, 5, 11, 59) });
+    expect(result.timeRange).toEqual({
+      start: Date.UTC(2024, 2, 5, 10, 0),
+      end: Date.UTC(2024, 2, 5, 11, 59),
+    });
     expect(result.coverage.records).toBe(2554);
   });
 
@@ -109,7 +151,10 @@ describe('analyzeAccessLog', () => {
     expect(ids).toContain('access.robots-server-error');
     expect(ids).toContain('access.crawler-mismatch');
     const spike = findings.find((f) => f.id === 'access.server-error-spike')!;
-    expect(spike.evidence[0]).toMatchObject({ kind: 'time-range', from: Date.UTC(2024, 2, 5, 11, 0) });
+    expect(spike.evidence[0]).toMatchObject({
+      kind: 'time-range',
+      from: Date.UTC(2024, 2, 5, 11, 0),
+    });
     expect(findings[0]!.severity).toBe('critical');
   });
 
@@ -139,5 +184,57 @@ describe('analyzeAccessLog', () => {
     const result = await analyzeAccessLog(line({}) + '\n' + line({ minute: 1 }));
     expect(result.summary.durations).toBeUndefined();
     expect(result.coverage.fields.durationMs).toBe(0);
+  });
+
+  it('reports a path that mostly fails even when the overall error share is small', async () => {
+    const lines: string[] = [];
+    for (let i = 0; i < 3000; i++) lines.push(line({ minute: i % 60, path: `/page-${i % 40}` }));
+    for (let i = 0; i < 30; i++)
+      lines.push(
+        line({ minute: i, method: 'POST', path: '/checkout', status: i % 10 < 7 ? 500 : 200 }),
+      );
+    const result = await analyzeAccessLog(lines.join('\n'));
+    expect(result.findings.map((f) => f.id)).not.toContain('access.server-errors');
+    const failing = result.findings.find((f) => f.id === 'access.failing-paths');
+    expect(failing).toMatchObject({ severity: 'critical', params: { paths: 1 } });
+    expect(failing!.evidence[0]).toMatchObject({
+      kind: 'path',
+      path: '/checkout',
+      count: 21,
+      detail: { requests: 30, share: 0.7 },
+    });
+  });
+
+  it('names the failing sitemap URLs as evidence', async () => {
+    const lines = [
+      line({ path: '/sitemap.xml', status: 404, ua: GOOGLEBOT, ip: googleIp }),
+      line({ path: '/sitemap.xml', status: 200, ua: GOOGLEBOT, ip: googleIp }),
+    ];
+    const result = await analyzeAccessLog(lines.join('\n'), { ranges });
+    const sitemap = result.findings.find((f) => f.id === 'access.sitemap-errors');
+    expect(sitemap!.evidence[0]).toMatchObject({ kind: 'path', path: '/sitemap.xml', count: 1 });
+  });
+
+  it('reports paths that start failing after a split even when the overall share barely moves', async () => {
+    const lines: string[] = [];
+    for (let i = 0; i < 4000; i++) lines.push(line({ minute: i % 60, path: `/page-${i % 50}` }));
+    for (let i = 0; i < 12; i++)
+      lines.push(line({ minute: 40 + i, method: 'POST', path: '/checkout', status: 500 }));
+    for (let i = 0; i < 12; i++)
+      lines.push(line({ minute: 5 + i, method: 'POST', path: '/checkout', status: 200 }));
+    const result = await analyzeAccessLog(lines.join('\n'), {
+      windows: [
+        { label: 'before', to: Date.UTC(2024, 2, 5, 10, 30) },
+        { label: 'after', from: Date.UTC(2024, 2, 5, 10, 30) },
+      ],
+    });
+    const ids = result.findings.map((f) => f.id);
+    expect(ids).not.toContain('access.window-error-increase');
+    const fresh = result.findings.find((f) => f.id === 'access.window-new-error-paths');
+    expect(fresh).toMatchObject({
+      severity: 'warning',
+      params: { paths: 1, labelA: 'before', labelB: 'after' },
+    });
+    expect(fresh!.evidence[0]).toMatchObject({ kind: 'path', path: '/checkout', count: 12 });
   });
 });

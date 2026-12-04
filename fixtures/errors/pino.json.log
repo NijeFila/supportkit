@@ -1,0 +1,40 @@
+{"level":40,"time":1773151200000,"pid":4242,"hostname":"app-1","msg":"queue latency high"}
+{"level":30,"time":1773151215000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151230000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":50,"time":1773151245000,"pid":4242,"hostname":"app-1","msg":"request failed: ECONNREFUSED 127.0.0.1:6379","err":{"type":"Error","message":"connect ECONNREFUSED 127.0.0.1:6379","stack":"Error: connect ECONNREFUSED 127.0.0.1:6379\n    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)"}}
+{"level":30,"time":1773151260000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151275000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151290000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":40,"time":1773151305000,"pid":4242,"hostname":"app-1","msg":"queue latency high"}
+{"level":30,"time":1773151320000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151335000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151350000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151365000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151380000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":50,"time":1773151395000,"pid":4242,"hostname":"app-1","msg":"request failed: ECONNREFUSED 127.0.0.1:6379","err":{"type":"Error","message":"connect ECONNREFUSED 127.0.0.1:6379","stack":"Error: connect ECONNREFUSED 127.0.0.1:6379\n    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)"}}
+{"level":40,"time":1773151410000,"pid":4242,"hostname":"app-1","msg":"queue latency high"}
+{"level":30,"time":1773151425000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151440000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151455000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151470000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151485000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151500000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":40,"time":1773151515000,"pid":4242,"hostname":"app-1","msg":"queue latency high"}
+{"level":30,"time":1773151530000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":50,"time":1773151545000,"pid":4242,"hostname":"app-1","msg":"request failed: ECONNREFUSED 127.0.0.1:6379","err":{"type":"Error","message":"connect ECONNREFUSED 127.0.0.1:6379","stack":"Error: connect ECONNREFUSED 127.0.0.1:6379\n    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)"}}
+{"level":30,"time":1773151560000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151575000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151590000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151605000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":40,"time":1773151620000,"pid":4242,"hostname":"app-1","msg":"queue latency high"}
+{"level":30,"time":1773151635000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151650000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151665000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151680000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":50,"time":1773151695000,"pid":4242,"hostname":"app-1","msg":"request failed: ECONNREFUSED 127.0.0.1:6379","err":{"type":"Error","message":"connect ECONNREFUSED 127.0.0.1:6379","stack":"Error: connect ECONNREFUSED 127.0.0.1:6379\n    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)"}}
+{"level":30,"time":1773151710000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":40,"time":1773151725000,"pid":4242,"hostname":"app-1","msg":"queue latency high"}
+{"level":30,"time":1773151740000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151755000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151770000,"pid":4242,"hostname":"app-1","msg":"request completed"}
+{"level":30,"time":1773151785000,"pid":4242,"hostname":"app-1","msg":"request completed"}

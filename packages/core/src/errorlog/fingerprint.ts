@@ -25,7 +25,9 @@ const TRAILING_CONTEXT = /\s+(?:\{.*\}|\[\])(?:\s+(?:\{.*\}|\[\]))?\s*$/s;
 /** IPv6 is validated rather than pattern-matched: `DB::table` and `10:11:12` are not addresses. */
 function replaceIpv6(text: string): string {
   return text.replace(/(?<![\w:])[0-9a-f:]{6,}(?:%\w+)?(?![\w:])/gi, (candidate) =>
-    /\d/.test(candidate) && candidate.split(':').length > 2 && parseIp(candidate)?.version === 6 ? '<ip>' : candidate,
+    /\d/.test(candidate) && candidate.split(':').length > 2 && parseIp(candidate)?.version === 6
+      ? '<ip>'
+      : candidate,
   );
 }
 

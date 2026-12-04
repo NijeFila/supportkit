@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { CompactHistogram, DistinctCounter, findSpikes, QuantileSketch, TimeSeries, TopCounter } from '../src/index.js';
+import {
+  CompactHistogram,
+  DistinctCounter,
+  findSpikes,
+  QuantileSketch,
+  TimeSeries,
+  TopCounter,
+} from '../src/index.js';
 
 /** Deterministic PRNG so the tests do not depend on Math.random. */
 function rng(seed: number) {
@@ -12,7 +19,11 @@ function rng(seed: number) {
 describe('TopCounter', () => {
   it('is exact while the number of keys stays within capacity', () => {
     const top = new TopCounter(10, () => ({ bytes: 0 }));
-    for (const [key, n] of [['/a', 5], ['/b', 3], ['/c', 9]] as const) {
+    for (const [key, n] of [
+      ['/a', 5],
+      ['/b', 3],
+      ['/c', 9],
+    ] as const) {
       for (let i = 0; i < n; i++) top.add(key).bytes += 10;
     }
     expect(top.entries()).toEqual([
@@ -33,7 +44,10 @@ describe('TopCounter', () => {
       top.add(key);
     }
     expect(top.size).toBeLessThanOrEqual(200);
-    const leaders = top.entries(5).map((e) => e.key).sort();
+    const leaders = top
+      .entries(5)
+      .map((e) => e.key)
+      .sort();
     expect(leaders).toEqual(['/hot/0', '/hot/1', '/hot/2', '/hot/3', '/hot/4']);
     expect(top.approximate).toBe(true);
     expect(top.maxUndercount).toBeGreaterThan(0);
@@ -125,7 +139,9 @@ describe('findSpikes', () => {
     values[30] = 40;
     values[31] = 55;
     values[45] = 6; // small bump: not an incident
-    expect(findSpikes(values, { minCount: 10 })).toEqual([{ from: 30, to: 31, peak: 55, total: 95, baseline: 2 }]);
+    expect(findSpikes(values, { minCount: 10 })).toEqual([
+      { from: 30, to: 31, peak: 55, total: 95, baseline: 2 },
+    ]);
   });
 
   it('reports nothing for flat or tiny series', () => {
