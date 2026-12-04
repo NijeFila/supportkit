@@ -9,7 +9,9 @@ export default defineConfig({
   oxc: {
     jsx: { runtime: 'automatic', importSource: 'preact' },
   },
-  worker: { format: 'es' },
+  // A classic worker: module workers from blob: URLs are refused when the page is opened from
+  // disk (file:// has an opaque origin), and opening the saved file offline must work.
+  worker: { format: 'iife' },
   build: {
     target: 'es2022',
     assetsInlineLimit: 100_000_000,

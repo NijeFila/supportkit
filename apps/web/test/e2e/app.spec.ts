@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const fixture = (path: string) =>
   fileURLToPath(new URL(`../../../../fixtures/${path}`, import.meta.url));
@@ -63,6 +63,15 @@ test('ships a content security policy that blocks network access', async ({ page
     }
   });
   expect(blocked).toBe(true);
+});
+
+test('works when the saved file is opened from disk', async ({ page }) => {
+  // file:// pages have an opaque origin; the worker must still start there.
+  await page.goto(
+    pathToFileURL(fileURLToPath(new URL('../../dist/index.html', import.meta.url))).href,
+  );
+  await page.locator('input[type=file]').setInputFiles(fixture('errors/nginx-error.log'));
+  await expect(page.locator('.file-row .status-text')).toHaveText('Done');
 });
 
 test('explains files it cannot read', async ({ page }) => {

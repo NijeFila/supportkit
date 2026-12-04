@@ -143,6 +143,29 @@ function clientIp(random) {
  * A day of shop traffic in Apache combined format with a deploy at 14:00 that introduces 500s on
  * /checkout, a robots.txt outage, a slow search endpoint, spoofed crawlers and scanner probes.
  */
+/** Maps a uniform fraction of the day to one with quiet nights and busy late mornings and evenings. */
+function dayCurve() {
+  const density = (minute) => {
+    const h = minute / 60;
+    return 0.12 + Math.exp(-((h - 11) ** 2) / 8) + 1.3 * Math.exp(-((h - 20.5) ** 2) / 6);
+  };
+  const cdf = [0];
+  for (let m = 0; m < 1440; m++) cdf.push(cdf[m] + density(m));
+  const total = cdf[1440];
+  return (fraction) => {
+    const target = fraction * total;
+    let lo = 0;
+    let hi = 1440;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (cdf[mid + 1] < target) lo = mid + 1;
+      else hi = mid;
+    }
+    const within = (target - cdf[lo]) / (cdf[lo + 1] - cdf[lo] || 1);
+    return (lo + within) / 1440;
+  };
+}
+
 export function shopAccessLog({
   lines,
   seed = 1,
@@ -150,12 +173,16 @@ export function shopAccessLog({
   start = Date.UTC(2026, 2, 10, 0, 0, 0),
   format = 'combined',
   host = 'shop.example.com',
+  diurnal = false,
 }) {
   const random = rng(seed);
   const out = [];
   const span = 24 * 3600_000;
+  // Optional day-and-night curve for demo samples. It only moves timestamps, so every other
+  // generated value stays the same as in the flat test fixtures.
+  const at = diurnal ? dayCurve() : (f) => f;
   for (let i = 0; i < lines; i++) {
-    const ms = start + Math.floor((i / lines) * span) + Math.floor(random() * 900);
+    const ms = start + Math.floor(at(i / lines) * span) + Math.floor(random() * 900);
     const hour = new Date(ms).getUTCHours();
     let ip = clientIp(random);
     let ua = pick(random, BROWSERS);

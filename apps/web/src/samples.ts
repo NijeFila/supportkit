@@ -8,7 +8,7 @@ export function sample(id: SampleId): { name: string; text: string } {
   if (id === 'access')
     return {
       name: 'sample-shop-access.log',
-      text: `${(shopAccessLog({ lines: 8000 }) as string[]).join('\n')}\n`,
+      text: `${(shopAccessLog({ lines: 8000, diurnal: true }) as string[]).join('\n')}\n`,
     };
   if (id === 'errors')
     return { name: 'sample-php-error.log', text: `${(phpErrorLog() as string[]).join('\n')}\n` };

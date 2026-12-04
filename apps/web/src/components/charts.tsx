@@ -68,6 +68,21 @@ export function groupBuckets(
 
 const PAD = { top: 10, right: 12, bottom: 24, left: 52 };
 
+const MINUTE = 60_000;
+const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720, 1440, 2880, 10080].map(
+  (m) => m * MINUTE,
+);
+
+/** Ticks on round times (every 3 hours, every 15 minutes, …), at most `count` of them. */
+export function niceTimeTicks(first: number, last: number, count: number): number[] {
+  const span = Math.max(1, last - first);
+  const step =
+    TICK_STEPS.find((s) => span / s <= count) ?? Math.ceil(span / count / 86_400_000) * 86_400_000;
+  const ticks: number[] = [];
+  for (let t = Math.ceil(first / step) * step; t <= last; t += step) ticks.push(t);
+  return ticks;
+}
+
 /**
  * Columns over time, stacked when there is more than one series. Hover and keyboard focus show a
  * crosshair and the values; `hover` is shared so small multiples move together.
@@ -122,12 +137,10 @@ export function TimeColumns({
     hover === undefined ? -1 : groups.findIndex((g) => hover >= g.start && hover < g.end);
 
   const subtitle = per?.(widthMs);
-  const xTicks = useMemo(() => {
-    const count = Math.max(2, Math.min(6, Math.floor(plotW / 110)));
-    const out: number[] = [];
-    for (let i = 0; i <= count; i++) out.push(first + ((last - first) * i) / count);
-    return out;
-  }, [first, last, plotW]);
+  const xTicks = useMemo(
+    () => niceTimeTicks(first, last, Math.max(2, Math.min(7, Math.floor(plotW / 100)))),
+    [first, last, plotW],
+  );
   const multiDay = last - first > 36 * 3600_000;
 
   const peak = totals.length ? totals.indexOf(Math.max(...totals)) : -1;
@@ -224,13 +237,15 @@ export function TimeColumns({
                 </text>
               </g>
             ))}
-            {xTicks.map((ms, i) => (
+            {xTicks.map((ms) => (
               <text
                 key={ms}
                 class="tick"
                 x={x(ms)}
                 y={height - 6}
-                text-anchor={i === 0 ? 'start' : i === xTicks.length - 1 ? 'end' : 'middle'}
+                text-anchor={
+                  x(ms) - PAD.left < 20 ? 'start' : PAD.left + plotW - x(ms) < 20 ? 'end' : 'middle'
+                }
               >
                 {multiDay ? `${time.day(ms)} ${time.short(ms)}` : time.short(ms)}
               </text>
