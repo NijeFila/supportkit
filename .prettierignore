@@ -6,3 +6,4 @@ fixtures/
 packages/core/src/crawlers/data
 packages/core/test/fixtures
 pnpm-lock.yaml
+release
