@@ -1,0 +1,50 @@
+{
+  "name": "@nijefila/supportkit-core",
+  "version": "0.0.0",
+  "description": "Streaming parsers and analyzers for web-server logs, application error logs and HAR files, with redaction and report generation. Runs in browsers, workers and Node.js.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./crawler-ranges": {
+      "types": "./dist/crawlers/ranges-snapshot.d.ts",
+      "default": "./dist/crawlers/ranges-snapshot.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json"
+  },
+  "keywords": [
+    "access-log",
+    "nginx",
+    "apache",
+    "php",
+    "har",
+    "log-analysis",
+    "crawler",
+    "redaction"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NijeFila/supportkit.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/NijeFila/supportkit#readme",
+  "bugs": "https://github.com/NijeFila/supportkit/issues"
+}

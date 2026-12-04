@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+test-results/
+playwright-report/
+bench/.data/
+.DS_Store
+*.log
+!packages/core/test/fixtures/**/*.log
+!fixtures/**/*.log
