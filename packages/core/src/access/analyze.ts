@@ -4,7 +4,7 @@ import { InputError } from '../errors.js';
 import { sortFindings, type Finding } from '../findings.js';
 import type { ByteSource } from '../io/source.js';
 import { resolveLimits } from '../limits.js';
-import { openLog, type Coverage, type OpenLogOptions } from '../pipeline.js';
+import { openLog, type AccessInput, type Coverage, type OpenLogOptions } from '../pipeline.js';
 import { AccessAggregator, type AccessSummary } from './aggregate.js';
 import { compareWindows, type TimeWindow, type WindowComparison } from './compare.js';
 import { CrawlerAggregator, type CrawlerSummary } from './crawler-stats.js';
@@ -50,16 +50,20 @@ function matchesClassification(filter: AccessFilter, cls: Classification): boole
  * comparison and rule-based findings. Memory use is bounded by `limits`, not by the file size.
  */
 export async function analyzeAccessLog(source: ByteSource, options: AccessAnalysisOptions = {}): Promise<AccessAnalysis> {
-  const limits = resolveLimits(options.limits);
   const input = await openLog(source, options);
   if (input.kind !== 'access') {
-    // Drain nothing: the caller asked for access-log analysis of something else.
     throw new InputError(
       'unsupported-format',
       `This looks like an ${input.format.label}, not an access log. Analyse it as an error log instead.`,
       input.format.id,
     );
   }
+  return analyzeAccessInput(input, options);
+}
+
+/** Analyses an access log that `openLog` already opened (used when the kind is detected first). */
+export async function analyzeAccessInput(input: AccessInput, options: AccessAnalysisOptions = {}): Promise<AccessAnalysis> {
+  const limits = resolveLimits(options.limits);
   const top = options.top ?? 100;
   const aggregatorOptions = { topEntries: limits.topEntries, maxTimeBuckets: limits.maxTimeBuckets, top };
   const overall = new AccessAggregator(aggregatorOptions);

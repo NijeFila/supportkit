@@ -1,0 +1,46 @@
+{
+  "name": "@nijefila/supportkit",
+  "version": "1.0.0",
+  "description": "Command-line diagnostics for web-server logs, error logs, crawler traffic and HAR files, with redacted support reports. Runs locally; no account, no upload.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "supportkit": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@nijefila/supportkit-core": "workspace:*"
+  },
+  "keywords": [
+    "cli",
+    "access-log",
+    "nginx",
+    "apache",
+    "php",
+    "har",
+    "crawler",
+    "googlebot",
+    "redaction",
+    "support"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NijeFila/supportkit.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/NijeFila/supportkit#readme",
+  "bugs": "https://github.com/NijeFila/supportkit/issues"
+}

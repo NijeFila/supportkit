@@ -5,7 +5,7 @@ import { sortFindings, type Finding } from '../findings.js';
 import type { EventRecord, Level } from '../formats/types.js';
 import type { ByteSource } from '../io/source.js';
 import { resolveLimits } from '../limits.js';
-import { openLog, type Coverage, type OpenLogOptions } from '../pipeline.js';
+import { openLog, type Coverage, type EventInput, type OpenLogOptions } from '../pipeline.js';
 import { TimeSeries, densify, findSpikes, type SeriesJSON } from '../stats/time-series.js';
 import { TopCounter } from '../stats/top-counter.js';
 import type { Timestamp } from '../time/timestamp.js';
@@ -142,7 +142,6 @@ function compileFilter(filter: ErrorFilter): (r: EventRecord) => boolean {
  * rules, finds bursts of errors and compares windows.
  */
 export async function analyzeErrorLog(source: ByteSource, options: ErrorAnalysisOptions = {}): Promise<ErrorAnalysis> {
-  const limits = resolveLimits(options.limits);
   const input = await openLog(source, options);
   if (input.kind !== 'events') {
     throw new InputError(
@@ -151,6 +150,12 @@ export async function analyzeErrorLog(source: ByteSource, options: ErrorAnalysis
       input.format.id,
     );
   }
+  return analyzeErrorInput(input, options);
+}
+
+/** Analyses an error or application log that `openLog` already opened. */
+export async function analyzeErrorInput(input: EventInput, options: ErrorAnalysisOptions = {}): Promise<ErrorAnalysis> {
+  const limits = resolveLimits(options.limits);
   const filter = compileFilter(options.filter ?? {});
   const windows = (options.windows ?? []).slice(0, 2);
   const groups = new TopCounter<GroupAgg | null>(limits.maxErrorGroups, () => null);

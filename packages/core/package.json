@@ -1,6 +1,6 @@
 {
   "name": "@nijefila/supportkit-core",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Streaming parsers and analyzers for web-server logs, application error logs and HAR files, with redaction and report generation. Runs in browsers, workers and Node.js.",
   "license": "Apache-2.0",
   "type": "module",

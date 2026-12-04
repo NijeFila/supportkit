@@ -1,8 +1,9 @@
 import { en } from './en.js';
+import { sr } from './sr.js';
 import { formatter, type Locale } from './format.js';
 import type { Catalog, FindingText, Params, RuleText } from './types.js';
 
-const catalogs: Partial<Record<Locale, Catalog>> = { en };
+const catalogs: Partial<Record<Locale, Catalog>> = { en, sr };
 
 /** Registers a catalogue; used for Serbian and by integrators adding languages. */
 export function registerCatalog(locale: Locale, catalog: Catalog): void {

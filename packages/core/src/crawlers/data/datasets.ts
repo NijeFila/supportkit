@@ -2,7 +2,7 @@
 // Sources are the operators' official URLs listed per dataset.
 import type { RangeDatasetSnapshot } from '../ranges.js';
 
-export const SNAPSHOT_CREATED_AT = "2026-12-04T19:10:20.955Z";
+export const SNAPSHOT_CREATED_AT = "2026-12-04T19:40:28.790Z";
 
 export const DATASETS: RangeDatasetSnapshot[] = [
  {
@@ -10,7 +10,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Google",
   "url": "https://developers.google.com/static/crawling/ipranges/common-crawlers.json",
   "docs": "https://developers.google.com/search/docs/crawling-indexing/verifying-googlebot",
-  "fetchedAt": "2026-12-04T19:10:14.940Z",
+  "fetchedAt": "2026-12-04T19:40:22.777Z",
   "sourceTimestamp": "2026-12-04T15:56:14.000000",
   "sha256": "92fdca7b88de370da173049eb813385f2d1357847743627765d15f460c4c9e80",
   "prefixes": [
@@ -338,7 +338,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Google",
   "url": "https://developers.google.com/static/crawling/ipranges/special-crawlers.json",
   "docs": "https://developers.google.com/search/docs/crawling-indexing/verifying-googlebot",
-  "fetchedAt": "2026-12-04T19:10:15.489Z",
+  "fetchedAt": "2026-12-04T19:40:23.035Z",
   "sourceTimestamp": "2026-12-04T15:56:14.000000",
   "sha256": "dc15653ff007dc25ceb42e3fff796ed7251ef1c7445bb3e47b9c3d2fcd835799",
   "prefixes": [
@@ -621,7 +621,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Google",
   "url": "https://developers.google.com/static/crawling/ipranges/user-triggered-fetchers.json",
   "docs": "https://developers.google.com/search/docs/crawling-indexing/verifying-googlebot",
-  "fetchedAt": "2026-12-04T19:10:15.833Z",
+  "fetchedAt": "2026-12-04T19:40:23.321Z",
   "sourceTimestamp": "2026-12-04T15:56:14.000000",
   "sha256": "3b7b57b5e35cfad6a87f9d6c9b2f74af5e9be4bd3222041a377254dff542ab1b",
   "prefixes": [
@@ -1724,7 +1724,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Google",
   "url": "https://developers.google.com/static/crawling/ipranges/user-triggered-fetchers-google.json",
   "docs": "https://developers.google.com/search/docs/crawling-indexing/verifying-googlebot",
-  "fetchedAt": "2026-12-04T19:10:16.093Z",
+  "fetchedAt": "2026-12-04T19:40:23.594Z",
   "sourceTimestamp": "2026-12-04T15:56:14.000000",
   "sha256": "3d20de1dc6a9550cd60621cf14d68e71251152dcfd3bcf7a6980a6138ff703e7",
   "prefixes": [
@@ -2239,7 +2239,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Google",
   "url": "https://developers.google.com/static/crawling/ipranges/user-triggered-agents.json",
   "docs": "https://developers.google.com/search/docs/crawling-indexing/google-user-triggered-fetchers",
-  "fetchedAt": "2026-12-04T19:10:16.537Z",
+  "fetchedAt": "2026-12-04T19:40:24.009Z",
   "sourceTimestamp": "2026-12-04T15:56:14.000000",
   "sha256": "04ffdbc7bd329ba48a33490cdd46191d8f537c69739b3588a528676ed464260c",
   "prefixes": [
@@ -2270,7 +2270,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Microsoft",
   "url": "https://www.bing.com/toolbox/bingbot.json",
   "docs": "https://www.bing.com/webmasters/help/how-to-verify-bingbot-3905dc26",
-  "fetchedAt": "2026-12-04T19:10:16.996Z",
+  "fetchedAt": "2026-12-04T19:40:24.318Z",
   "sourceTimestamp": "2024-01-03T10:00:00.121331",
   "sha256": "14a769e25c9cc745889fb985850415eb901d519404c66206b796e93978eacab5",
   "prefixes": [
@@ -2310,7 +2310,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "OpenAI",
   "url": "https://openai.com/gptbot.json",
   "docs": "https://developers.openai.com/api/docs/bots",
-  "fetchedAt": "2026-12-04T19:10:17.065Z",
+  "fetchedAt": "2026-12-04T19:40:24.401Z",
   "sourceTimestamp": "2026-09-22T02:00:07.000000",
   "sha256": "a24d1fa34f094d303400bdf13c45c5e9726e0b553780d16a52f9ba1b790acc72",
   "prefixes": [
@@ -2339,7 +2339,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "OpenAI",
   "url": "https://openai.com/searchbot.json",
   "docs": "https://developers.openai.com/api/docs/bots",
-  "fetchedAt": "2026-12-04T19:10:17.094Z",
+  "fetchedAt": "2026-12-04T19:40:24.439Z",
   "sourceTimestamp": "2026-01-02T11:00:00.000000",
   "sha256": "81806b1665e9bbbc5e0f307b847ad34f7027abc19e0d2d5d3eca1864bf361be6",
   "prefixes": [
@@ -2389,7 +2389,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "OpenAI",
   "url": "https://openai.com/chatgpt-user.json",
   "docs": "https://developers.openai.com/api/docs/bots",
-  "fetchedAt": "2026-12-04T19:10:17.302Z",
+  "fetchedAt": "2026-12-04T19:40:24.730Z",
   "sourceTimestamp": "2026-12-04T02:04:53.736286",
   "sha256": "e16a9362cdb1ef78fee7cff7a84374fab885481ad31df6a5a967ebaa4e0faf50",
   "prefixes": [
@@ -2766,7 +2766,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "OpenAI",
   "url": "https://openai.com/adsbot.json",
   "docs": "https://developers.openai.com/api/docs/bots",
-  "fetchedAt": "2026-12-04T19:10:17.408Z",
+  "fetchedAt": "2026-12-04T19:40:24.841Z",
   "sourceTimestamp": "2026-05-12T03:00:00.000000",
   "sha256": "460b800ffb026c5ec1b9540d285f2ade8e1c4a654e65dae315e2bae650b5d74d",
   "prefixes": [
@@ -2779,7 +2779,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Anthropic",
   "url": "https://claude.com/crawling/bots.json",
   "docs": "https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler",
-  "fetchedAt": "2026-12-04T19:10:17.524Z",
+  "fetchedAt": "2026-12-04T19:40:24.951Z",
   "sourceTimestamp": "2026-10-20T00:00:00Z",
   "sha256": "c960bb55504c3c478d0335bc7153e9ca871c26388a69e403cbad121a5bb5c5dd",
   "prefixes": [
@@ -2804,7 +2804,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Anthropic",
   "url": "https://claude.com/.well-known/sail",
   "docs": "https://support.claude.com/en/articles/18234133-how-do-anthropic-hosted-browsers-identify-themselves-when-they-browse-the-web-on-a-user-s-behalf",
-  "fetchedAt": "2026-12-04T19:10:17.600Z",
+  "fetchedAt": "2026-12-04T19:40:25.035Z",
   "sourceTimestamp": "2026-11-14T02:20:00Z",
   "sha256": "32ccc50152b96f7e31ed606774e46026da0d7db831cc02e37c644bf2e4b031f1",
   "prefixes": [
@@ -2825,7 +2825,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Apple",
   "url": "https://search.developer.apple.com/applebot.json",
   "docs": "https://support.apple.com/en-us/119829",
-  "fetchedAt": "2026-12-04T19:10:18.171Z",
+  "fetchedAt": "2026-12-04T19:40:25.648Z",
   "sourceTimestamp": "2026-09-15T10:00:00.000000",
   "sha256": "5a5e12188891d998341f4fb50d2b31c80aba5002f5cff9d0fa110c13e4e2edd0",
   "prefixes": [
@@ -2860,7 +2860,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Perplexity",
   "url": "https://www.perplexity.ai/perplexitybot.json",
   "docs": "https://docs.perplexity.ai/docs/resources/perplexity-crawlers",
-  "fetchedAt": "2026-12-04T19:10:18.248Z",
+  "fetchedAt": "2026-12-04T19:40:25.760Z",
   "sourceTimestamp": "2026-11-18T16:30:18.000000",
   "sha256": "1836aa33ff932634ba0f7e4617c81b9fb298d248e903e60eaa92988843211a63",
   "prefixes": [
@@ -2892,7 +2892,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Perplexity",
   "url": "https://www.perplexity.ai/perplexity-user.json",
   "docs": "https://docs.perplexity.ai/docs/resources/perplexity-crawlers",
-  "fetchedAt": "2026-12-04T19:10:18.287Z",
+  "fetchedAt": "2026-12-04T19:40:25.833Z",
   "sourceTimestamp": "2026-10-28T16:48:51.000000",
   "sha256": "cd0c4e9393b392e06a5f7d8c87c26099552fb646f51bfacdc6175e861ebefb33",
   "prefixes": [
@@ -2913,7 +2913,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "DuckDuckGo",
   "url": "https://duckduckgo.com/duckduckbot.json",
   "docs": "https://duckduckgo.com/duckduckgo-help-pages/results/duckduckbot/",
-  "fetchedAt": "2026-12-04T19:10:18.424Z",
+  "fetchedAt": "2026-12-04T19:40:26.018Z",
   "sourceTimestamp": "2026-09-01T12:44:58.000000",
   "sha256": "fd9039362dfaaad236d50c07ddd12bf0cc7f0d530fbff59b8feb1b22e0db2459",
   "prefixes": [
@@ -3410,7 +3410,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "DuckDuckGo",
   "url": "https://duckduckgo.com/duckassistbot.json",
   "docs": "https://duckduckgo.com/duckduckgo-help-pages/results/duckassistbot/",
-  "fetchedAt": "2026-12-04T19:10:18.471Z",
+  "fetchedAt": "2026-12-04T19:40:26.069Z",
   "sourceTimestamp": "2026-09-01T12:44:58.000000",
   "sha256": "fd9039362dfaaad236d50c07ddd12bf0cc7f0d530fbff59b8feb1b22e0db2459",
   "prefixes": [
@@ -3907,9 +3907,9 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Amazon",
   "url": "https://developer.amazon.com/amazonbot/ip-addresses/",
   "docs": "https://developer.amazon.com/docs/amazonbot/amazonbot",
-  "fetchedAt": "2026-12-04T19:10:19.050Z",
+  "fetchedAt": "2026-12-04T19:40:26.688Z",
   "sourceTimestamp": "2026-09-08T05:24:10.610952+00:00",
-  "sha256": "ea7e80cbaa87e9efd5ac2a51a96a3b081a7d78857ab18dfefc70549eee4b98b6",
+  "sha256": "780931a3551c532c9781df6e7631466f0c5620bebab2db843c9c9d344abb22e4",
   "prefixes": [
    "100.24.134.117",
    "100.24.149.244",
@@ -5210,9 +5210,9 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Amazon",
   "url": "https://developer.amazon.com/amazonbot/searchbot-ip-addresses/",
   "docs": "https://developer.amazon.com/docs/amazonbot/amazonbot",
-  "fetchedAt": "2026-12-04T19:10:19.456Z",
+  "fetchedAt": "2026-12-04T19:40:27.100Z",
   "sourceTimestamp": "2026-09-08T05:24:10.610952+00:00",
-  "sha256": "c5f9f73303735f256f9a53d46450ac939963f21dbed93ee613cb8fc0a35578cf",
+  "sha256": "7fa71ce06ea6623d170abaf742c893f3dd4e412a69d815b4c92f3ecf2e7785b4",
   "prefixes": [
    "100.24.190.202/32",
    "100.25.127.167/32",
@@ -6037,9 +6037,9 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Amazon",
   "url": "https://developer.amazon.com/amazonbot/live-ip-addresses/",
   "docs": "https://developer.amazon.com/docs/amazonbot/amazonbot",
-  "fetchedAt": "2026-12-04T19:10:19.958Z",
+  "fetchedAt": "2026-12-04T19:40:27.594Z",
   "sourceTimestamp": "2025-11-04T15:57:38.092840+00:00",
-  "sha256": "8f2c9047f3611bb6ac4fb2535b02e72863e870b2386fec633a0b634aafdeda37",
+  "sha256": "86f280fc817a55be5c2523ce0ed9c1cc33eba3a32655c679e0a867ed1457860d",
   "prefixes": [
    "100.24.86.21",
    "100.24.94.158",
@@ -7071,7 +7071,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Common Crawl",
   "url": "https://index.commoncrawl.org/ccbot.json",
   "docs": "https://commoncrawl.org/ccbot",
-  "fetchedAt": "2026-12-04T19:10:20.460Z",
+  "fetchedAt": "2026-12-04T19:40:28.017Z",
   "sourceTimestamp": "2026-08-11T13:40:00Z",
   "sha256": "0a4c3b6707326d7f083139a979062604a57edfbb251bd29f23f5a86c5107ea30",
   "prefixes": [
@@ -7087,7 +7087,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Mistral AI",
   "url": "https://mistral.ai/mistralai-user-ips.json",
   "docs": "https://docs.mistral.ai/robots/",
-  "fetchedAt": "2026-12-04T19:10:20.568Z",
+  "fetchedAt": "2026-12-04T19:40:28.367Z",
   "sourceTimestamp": "2025-02-19T12:00:00.000000",
   "sha256": "6226c5829c7edb91995769a9f3f0a52b686b4a18cc5a8d6d92479d2908f793f6",
   "prefixes": [
@@ -7102,7 +7102,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Mistral AI",
   "url": "https://mistral.ai/mistralai-index-ips.json",
   "docs": "https://docs.mistral.ai/robots/",
-  "fetchedAt": "2026-12-04T19:10:20.642Z",
+  "fetchedAt": "2026-12-04T19:40:28.448Z",
   "sourceTimestamp": "2026-04-19T12:00:00.000000",
   "sha256": "35bf7aede93ea6a24b12606cf0abb809d8fe9846b2e054e0174dc53f91921c20",
   "prefixes": [
@@ -7115,7 +7115,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "Ahrefs",
   "url": "https://api.ahrefs.com/v3/public/crawler-ip-ranges",
   "docs": "https://ahrefs.com/robot",
-  "fetchedAt": "2026-12-04T19:10:20.761Z",
+  "fetchedAt": "2026-12-04T19:40:28.616Z",
   "sha256": "4246eee9407d58fb030ee9f12776f974f628db4b4f91f8111847dd565fc63d45",
   "prefixes": [
    "142.44.220.0/24",
@@ -7206,7 +7206,7 @@ export const DATASETS: RangeDatasetSnapshot[] = [
   "operator": "UptimeRobot",
   "url": "https://api.uptimerobot.com/meta/ips",
   "docs": "https://uptimerobot.com/help/locations/",
-  "fetchedAt": "2026-12-04T19:10:20.955Z",
+  "fetchedAt": "2026-12-04T19:40:28.790Z",
   "sourceTimestamp": "2026-06-24-21-38-55",
   "sha256": "a83a74bfdbdfa5528ef450046902dc3c01a111aacd41801c6fdac01801a23f6e",
   "prefixes": [

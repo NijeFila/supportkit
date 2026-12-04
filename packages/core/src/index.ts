@@ -40,3 +40,6 @@ export * from './version.js';
 export * from './i18n/index.js';
 export * from './report/build.js';
 export * from './report/render.js';
+export * from './prompts/build.js';
+export * from './crawlers/sources.js';
+export * from './analyze.js';
