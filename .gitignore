@@ -12,3 +12,4 @@ bench/.data/
 !fixtures/**/*.log
 packages/*/LICENSE
 packages/*/NOTICE
+release/

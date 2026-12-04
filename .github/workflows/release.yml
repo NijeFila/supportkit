@@ -38,9 +38,10 @@ jobs:
           done
       - name: Release assets
         run: |
-          mkdir -p release
+          node scripts/bundle-cli.mjs
           cp apps/web/dist/index.html release/supportkit.html
-          (cd release && sha256sum supportkit.html > SHA256SUMS)
+          node release/supportkit.mjs --version
+          (cd release && sha256sum supportkit.html supportkit.mjs > SHA256SUMS)
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

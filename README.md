@@ -14,11 +14,16 @@ Open the [web app](https://nijefila.github.io/supportkit/) and drop in a log or 
 
 ### On the command line
 
-Node.js 22 or later:
+You need Node.js 22 or later. The command is one file, `supportkit.mjs`, attached to every release with its checksum in `SHA256SUMS`:
 
 ```sh
-npm install --global @nijefila/supportkit
+curl -LO https://github.com/NijeFila/supportkit/releases/latest/download/supportkit.mjs
+node supportkit.mjs --help
+```
 
+On Linux and macOS, make it executable and copy it into a directory on your `PATH` under the name `supportkit`; the examples below assume that. The npm packages (`@nijefila/supportkit` for the command, `@nijefila/supportkit-core` for the library) are not published yet, so the release file is the way to install for now.
+
+```sh
 supportkit logs /var/log/nginx/access.log
 supportkit errors php_errors.log
 supportkit crawlers access.log.gz

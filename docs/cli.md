@@ -1,8 +1,8 @@
 # Command-line reference
 
 ```sh
-npm install --global @nijefila/supportkit    # or: npx @nijefila/supportkit <command> …
 supportkit <command> [options] [file …]
+node supportkit.mjs <command> [options] [file …]    # the single file from a release
 ```
 
 Node.js 22 or later. The tool reads files and standard input, writes to standard output or a file you name, and makes network requests only for the two commands that say so: `ranges --update` and `verify-dns`.

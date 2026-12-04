@@ -11,3 +11,4 @@ First public release.
 - **Redaction and reports:** keyed IP pseudonyms, structured URL, header and HAR redaction, secret detection; reports in JSON (schema version 1), Markdown, HTML and CSV; prompts for AI assistants with an untrusted-data boundary.
 - **CLI** (`@nijefila/supportkit`): `logs`, `errors`, `crawlers`, `har`, `report`, `prompt`, `sanitize`, `formats`, `ranges`, `verify-dns`.
 - **Browser app:** one offline HTML file with a worker, a CSP that blocks all network access, English and Serbian, light and dark themes.
+- **Release files:** `supportkit.html` (the browser app) and `supportkit.mjs` (the command line in one file, no install needed), with SHA-256 checksums.

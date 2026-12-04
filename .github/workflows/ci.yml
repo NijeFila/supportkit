@@ -50,6 +50,8 @@ jobs:
           test "$first" = "$second"
       - name: CLI smoke test
         run: |
+          node scripts/bundle-cli.mjs
+          node release/supportkit.mjs logs fixtures/errors/php.log --quiet > /dev/null
           node packages/cli/dist/cli.js --version
           node packages/cli/dist/cli.js logs fixtures/access/combined.log.gz --quiet > /dev/null
           zcat fixtures/access/combined.log.gz | node packages/cli/dist/cli.js report - --format json | node -e "const r=JSON.parse(require('fs').readFileSync(0,'utf8')); if (r.schema!=='supportkit.report') process.exit(1)"
