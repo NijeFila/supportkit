@@ -117,7 +117,7 @@ export class LineReader {
       yield* this.splitLines(this.decode(bytes));
       this.reportProgress(true);
     } finally {
-      await input.return?.();
+      await input.return?.(undefined);
     }
   }
 
