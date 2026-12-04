@@ -9,6 +9,8 @@ export default tseslint.config(
       '**/coverage/**',
       'packages/core/src/crawlers/data/**',
       'bench/.data/**',
+      '**/test-results/**',
+      '**/playwright-report/**',
     ],
   },
   js.configs.recommended,

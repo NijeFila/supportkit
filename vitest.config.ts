@@ -5,6 +5,7 @@ const core = (path: string) =>
   fileURLToPath(new URL(`./packages/core/src/${path}`, import.meta.url));
 
 export default defineConfig({
+  oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   resolve: {
     // Tests run against the sources, so `pnpm test` does not depend on a prior build.
     alias: [
