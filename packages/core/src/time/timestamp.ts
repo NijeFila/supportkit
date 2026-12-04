@@ -71,7 +71,19 @@ function num(text: string, start: number, length: number): number {
 }
 
 /** `10/Oct/2000:13:55:36 -0700`, as written by Apache `%t` and nginx `$time_local`. */
+// Busy logs write many lines per second, so the same time string arrives repeatedly. Timestamps
+// are never mutated after parsing, which makes sharing the last result safe.
+let lastClfText = '';
+let lastClfResult: Timestamp | undefined;
+
 export function parseClfTime(text: string): Timestamp | undefined {
+  if (text === lastClfText) return lastClfResult;
+  lastClfText = text;
+  lastClfResult = parseClfTimeUncached(text);
+  return lastClfResult;
+}
+
+function parseClfTimeUncached(text: string): Timestamp | undefined {
   if (text.length < 26 || text.charCodeAt(2) !== 47 || text.charCodeAt(6) !== 47) return undefined;
   const month = monthIndex(text.slice(3, 6));
   if (month === undefined) return undefined;
