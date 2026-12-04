@@ -1,0 +1,182 @@
+import { describe, expect, it } from 'vitest';
+import { hmacSha256Hex, Redactor, sanitizeHar, sha256Hex } from '../src/index.js';
+
+// Every secret below is synthetic and shaped like the real format; none is valid anywhere.
+// Two are assembled at runtime so that secret scanners do not mistake the source for a leak.
+const SECRETS = {
+  jwt: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
+  aws: 'AKIAIOSFODNN7EXAMPLE',
+  github: 'ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef0123',
+  stripe: ['sk', 'live', '51HcmVDJp2KQ0NoTREALabcdef'].join('_'),
+  google: 'AIzaSyD-EXAMPLE-not-a-real-key-123456789',
+  slack: ['xoxb', '123456789012', '1234567890123', 'EXAMPLEexample'].join('-'),
+  anthropic: 'sk-ant-api03-EXAMPLEexampleEXAMPLEexample0000',
+  openai: 'sk-proj-EXAMPLEexampleEXAMPLE0000000000',
+};
+
+describe('sha256', () => {
+  it('matches the standard test vectors', () => {
+    expect(sha256Hex('')).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+    expect(sha256Hex('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+    expect(sha256Hex('a'.repeat(1000))).toBe('41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3');
+    // RFC 4231 test case 2
+    expect(hmacSha256Hex(new TextEncoder().encode('Jefe'), 'what do ya want for nothing?')).toBe(
+      '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843',
+    );
+  });
+});
+
+describe('Redactor.text', () => {
+  const r = new Redactor({ ip: 'remove' });
+
+  it('removes well-known secret formats', () => {
+    for (const [name, secret] of Object.entries(SECRETS)) {
+      const out = r.text(`token in message: ${secret} end`);
+      expect(out, name).not.toContain(secret);
+      expect(out).toContain('end');
+    }
+  });
+
+  it('removes values of credential-bearing keys in key=value and JSON forms', () => {
+    expect(r.text('login failed password=hunter2 user=bob')).toBe('login failed password=[redacted] user=bob');
+    expect(r.text('{"api_key": "abc123", "page": 2}')).toBe('{"api_key": "[redacted]", "page": 2}');
+    expect(r.text('Authorization: Bearer abc.def.ghi')).toBe('Authorization: Bearer [redacted]');
+    expect(r.text("PHPSESSID=8f3k2l1m0n9b8v7c6x5z; theme=dark")).toBe('PHPSESSID=[redacted]; theme=dark');
+  });
+
+  it('redacts private keys, card numbers and emails', () => {
+    expect(r.text('-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----')).toBe('[private-key]');
+    expect(r.text('card 4111 1111 1111 1111 ok')).toBe('card [card] ok');
+    expect(r.text('order 4111111111111112 ok')).toBe('order 4111111111111112 ok');
+    expect(r.text('mail jane.doe@example.com now')).toBe('mail [email] now');
+    expect(new Redactor({ email: 'mask' }).text('jane.doe@example.com')).toBe('j***@example.com');
+  });
+
+  it('sanitizes URLs and request targets inside text', () => {
+    expect(r.text('fetch https://bob:pw@api.example.com/v1/reset/9f86d081884c7d659a2feaa0c55ad015?token=abc&lang=en#access_token=xyz failed')).toBe(
+      'fetch https://api.example.com/v1/reset/[token]?token=[redacted]&lang=[redacted]#[redacted] failed',
+    );
+    expect(r.text('request: "GET /download?file=report.pdf&sig=abcdef HTTP/1.1"')).toBe(
+      'request: "GET /download?file=[redacted]&sig=[redacted] HTTP/1.1"',
+    );
+  });
+
+  it('keeps allowlisted query values', () => {
+    const allow = new Redactor({ queryAllowlist: ['page', 'lang'] });
+    expect(allow.url('https://x.example/s?q=secret&page=2&lang=sr')).toBe('https://x.example/s?q=[redacted]&page=2&lang=sr');
+  });
+
+  it('redacts user names in filesystem paths', () => {
+    expect(r.text('in /home/jdoe/domains/example.com/public_html/index.php')).toBe('in /home/[user]/domains/example.com/public_html/index.php');
+    expect(r.text('C:\\Users\\Jane\\AppData\\x.log')).toBe('C:\\Users\\[user]\\AppData\\x.log');
+    expect(r.text('/Users/jane/Projects/app/src/x.ts')).toBe('/Users/[user]/Projects/app/src/x.ts');
+  });
+
+  it('counts what it removed', () => {
+    const counting = new Redactor({ ip: 'remove' });
+    counting.text('a@b.example 203.0.113.9 password=x');
+    expect(counting.counts()).toMatchObject({ email: 1, ip: 1, secret: 1 });
+  });
+});
+
+describe('IP handling', () => {
+  it('pseudonymizes consistently within one redactor and differently across keys', () => {
+    const a = new Redactor({ ip: 'pseudonymize' }, new Uint8Array(32).fill(1));
+    const b = new Redactor({ ip: 'pseudonymize' }, new Uint8Array(32).fill(2));
+    expect(a.ip('203.0.113.9')).toBe(a.ip('203.0.113.9'));
+    expect(a.ip('203.0.113.9')).toMatch(/^ip-[0-9a-f]{8}$/);
+    expect(a.ip('203.0.113.9')).not.toBe(a.ip('203.0.113.10'));
+    expect(a.ip('203.0.113.9')).not.toBe(b.ip('203.0.113.9'));
+  });
+
+  it('truncates to the network', () => {
+    const t = new Redactor({ ip: 'truncate' });
+    expect(t.ip('203.0.113.9')).toBe('203.0.113.0/24');
+    expect(t.ip('2001:db8:1234:5678::1')).toBe('2001:db8:1234::/48');
+    expect(t.text('client 198.51.100.77 and 2001:db8:abcd:12::9')).toBe('client 198.51.100.0/24 and 2001:db8:abcd::/48');
+  });
+
+  it('leaves version numbers and times alone', () => {
+    expect(new Redactor({ ip: 'remove' }).text('nginx/1.25.3 at 10:11:12 version 3.2.1.0')).toBe('nginx/1.25.3 at 10:11:12 version 3.2.1.0');
+  });
+});
+
+describe('sanitizeHar', () => {
+  const har = {
+    log: {
+      version: '1.2',
+      creator: { name: 'test', version: '1' },
+      comment: 'free text with jane@example.com',
+      pages: [{ id: 'p1', title: 'https://shop.example/account?session=abc', startedDateTime: '2024-03-05T10:00:00.000Z', pageTimings: { onLoad: 10 } }],
+      entries: [
+        {
+          pageref: 'p1',
+          startedDateTime: '2024-03-05T10:00:00.000Z',
+          time: 50,
+          serverIPAddress: '203.0.113.9',
+          _initiator: { type: 'script', stack: { callFrames: [{ url: 'https://shop.example/app.js?v=1' }] } },
+          _webSocketMessages: [{ data: 'secret frame' }],
+          request: {
+            method: 'POST',
+            url: 'https://shop.example/api/login?redirect=/account',
+            httpVersion: 'HTTP/1.1',
+            headers: [
+              { name: 'Authorization', value: 'Bearer abc.def' },
+              { name: 'Cookie', value: 'sid=123; theme=dark' },
+              { name: 'Accept', value: 'application/json' },
+              { name: 'X-Custom-Thing', value: 'opaque' },
+            ],
+            queryString: [{ name: 'redirect', value: '/account' }],
+            cookies: [{ name: 'sid', value: '123' }],
+            postData: { mimeType: 'application/json', text: '{"password":"hunter2"}' },
+            headersSize: 300,
+            bodySize: 22,
+          },
+          response: {
+            status: 200,
+            statusText: 'OK',
+            httpVersion: 'HTTP/1.1',
+            headers: [
+              { name: 'Set-Cookie', value: 'sid=456; HttpOnly' },
+              { name: 'Content-Type', value: 'application/json' },
+              { name: 'Location', value: 'https://shop.example/next?code=xyz' },
+            ],
+            cookies: [{ name: 'sid', value: '456', httpOnly: true }],
+            content: { size: 30, mimeType: 'application/json', text: '{"token":"t-123"}', encoding: 'base64' },
+            redirectURL: '',
+            headersSize: 200,
+            bodySize: 30,
+          },
+          cache: {},
+          timings: { send: 1, wait: 40, receive: 9 },
+        },
+      ],
+    },
+  };
+
+  it('removes bodies, credentials and unknown fields by default', () => {
+    const redactor = new Redactor({ ip: 'remove' });
+    const out = sanitizeHar(har, redactor);
+    const text = JSON.stringify(out);
+    for (const leak of ['hunter2', 't-123', 'abc.def', 'sid=123', '456', 'secret frame', 'jane@example.com', 'session=abc', 'code=xyz', '203.0.113.9', 'opaque']) {
+      expect(text, leak).not.toContain(leak);
+    }
+    const entry = out.log.entries[0]!;
+    expect(entry.request.headers).toContainEqual({ name: 'Authorization', value: '[redacted]' });
+    expect(entry.request.headers).toContainEqual({ name: 'Accept', value: 'application/json' });
+    expect(entry.request.cookies).toEqual([{ name: 'sid', value: '[redacted]' }]);
+    expect(entry.request.postData).toEqual({ mimeType: 'application/json', text: '' });
+    expect(entry.response.content).toEqual({ size: 30, mimeType: 'application/json' });
+    expect(entry.timings).toEqual({ send: 1, wait: 40, receive: 9 });
+    expect(out.log.comment).toBeUndefined();
+    expect(redactor.counts()).toMatchObject({ body: 2, cookie: 2 });
+  });
+
+  it('keeps the HAR shape valid for tools that read it', () => {
+    const out = sanitizeHar(har, new Redactor());
+    expect(out.log.version).toBe('1.2');
+    expect(Array.isArray(out.log.entries)).toBe(true);
+    expect(out.log.entries[0]!.request.method).toBe('POST');
+    expect(out.log.entries[0]!.response.status).toBe(200);
+  });
+});

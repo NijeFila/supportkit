@@ -33,3 +33,6 @@ export * from './errorlog/analyze.js';
 export * from './io/read-text.js';
 export * from './har/analyze.js';
 export * from './har/findings.js';
+export * from './redact/sha256.js';
+export * from './redact/redactor.js';
+export * from './redact/har.js';
