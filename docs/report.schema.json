@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NijeFila/supportkit/blob/main/docs/report.schema.json",
+  "title": "SupportKit diagnostic report",
+  "description": "Version 1 of the JSON report written by SupportKit (schema: supportkit.report, schemaVersion: 1). Every string that originates from analysed input has been redacted.",
+  "type": "object",
+  "required": ["schema", "schemaVersion", "generator", "generatedAt", "locale", "title", "inputs", "metrics", "findings", "hypotheses", "tables", "limitations", "redaction"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "supportkit.report" },
+    "schemaVersion": { "const": 1 },
+    "generator": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": { "name": { "const": "SupportKit" }, "version": { "type": "string" } }
+    },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "locale": { "enum": ["en", "sr"] },
+    "title": { "type": "string" },
+    "inputs": { "type": "array", "items": { "$ref": "#/$defs/input" } },
+    "timeRange": {
+      "type": "object",
+      "required": ["start", "end", "zone"],
+      "additionalProperties": false,
+      "properties": {
+        "start": { "type": "string" },
+        "end": { "type": "string" },
+        "zone": { "enum": ["UTC", "local-unknown"], "description": "local-unknown: times are the log's own wall-clock values; the time zone was not recorded." }
+      }
+    },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "value", "display"],
+        "additionalProperties": false,
+        "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "value": { "type": "number" }, "display": { "type": "string" } }
+      }
+    },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+    "hypotheses": { "type": "array", "items": { "$ref": "#/$defs/finding" }, "description": "Correlations between inputs. Never verified." },
+    "tables": { "type": "array", "items": { "$ref": "#/$defs/table" } },
+    "limitations": { "type": "array", "items": { "type": "string" } },
+    "redaction": {
+      "type": "object",
+      "required": ["ip", "email", "queryAllowlist", "counts", "notices"],
+      "additionalProperties": false,
+      "properties": {
+        "ip": { "enum": ["pseudonymize", "truncate", "remove", "keep"] },
+        "email": { "enum": ["remove", "mask", "keep"] },
+        "queryAllowlist": { "type": "array", "items": { "type": "string" } },
+        "counts": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } },
+        "notices": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "$defs": {
+    "input": {
+      "type": "object",
+      "required": ["kind", "format", "formatLabel", "detected", "bytes", "records"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["access", "events", "har"] },
+        "name": { "type": "string" },
+        "format": { "type": "string" },
+        "formatLabel": { "type": "string" },
+        "detected": { "type": "boolean" },
+        "detectionRatio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "compression": { "enum": ["none", "gzip"] },
+        "records": { "type": "integer", "minimum": 0 },
+        "lines": { "type": "integer", "minimum": 0 },
+        "invalidLines": { "type": "integer", "minimum": 0 },
+        "skippedLines": { "type": "integer", "minimum": 0 },
+        "oversizedLines": { "type": "integer", "minimum": 0 },
+        "timeBasis": {
+          "type": "object",
+          "required": ["kind", "withTime", "withoutTime", "floating", "assumed", "offsets", "zoneNames"],
+          "properties": {
+            "kind": { "enum": ["explicit", "floating", "assumed", "mixed", "none"] },
+            "withTime": { "type": "integer" },
+            "withoutTime": { "type": "integer" },
+            "floating": { "type": "integer" },
+            "assumed": { "type": "integer" },
+            "offsets": { "type": "array", "items": { "type": "string" } },
+            "zoneNames": { "type": "array", "items": { "type": "string" } },
+            "assumedZone": { "type": "string" }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "properties": {
+        "text": { "type": "string" },
+        "count": { "type": "number" },
+        "status": { "type": "integer" },
+        "detail": { "type": "object", "additionalProperties": { "type": ["string", "number"] } }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": ["id", "source", "severity", "title", "observed", "causes", "checks", "evidence", "references"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "source": { "enum": ["access", "errors", "har", "correlation"] },
+        "severity": { "enum": ["critical", "warning", "info"] },
+        "title": { "type": "string" },
+        "observed": { "type": "string", "description": "What the data shows." },
+        "causes": { "type": "array", "items": { "type": "string" }, "description": "Common causes of this pattern. Not a diagnosis." },
+        "checks": { "type": "array", "items": { "type": "string" } },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
+        "references": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "table": {
+      "type": "object",
+      "required": ["id", "title", "columns", "rows"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["key", "label", "type"],
+            "additionalProperties": false,
+            "properties": {
+              "key": { "type": "string" },
+              "label": { "type": "string" },
+              "type": { "enum": ["text", "number", "percent", "bytes", "ms", "time"] }
+            }
+          }
+        },
+        "rows": { "type": "array", "items": { "type": "array", "items": { "type": ["string", "number", "null"] } } }
+      }
+    }
+  }
+}

@@ -168,7 +168,7 @@ describe('sanitizeHar', () => {
     expect(entry.request.postData).toEqual({ mimeType: 'application/json', text: '' });
     expect(entry.response.content).toEqual({ size: 30, mimeType: 'application/json' });
     expect(entry.timings).toEqual({ send: 1, wait: 40, receive: 9 });
-    expect(out.log.comment).toBeUndefined();
+    expect((out.log as Record<string, unknown>).comment).toBeUndefined();
     expect(redactor.counts()).toMatchObject({ body: 2, cookie: 2 });
   });
 
