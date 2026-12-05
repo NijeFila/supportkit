@@ -2,6 +2,14 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/); the report JSON has its own `schemaVersion`.
 
+## 1.0.1 (2026-12-05)
+
+Redaction fixes. Both let a value through that a report should not carry.
+
+- A credential-bearing pair inside an ordinary key's value is now redacted: in `env: DB_PASSWORD=…` the matcher took `env` as the key and never looked at the password.
+- An IPv4 address after a word that ends in "ver", such as `server 203.0.113.7` or `driver 203.0.113.7`, was kept as if it were a version number. Only `version` and `ver` as whole words keep the number that follows.
+- The release now carries the core library as `nijefila-supportkit-core-<version>.tgz`, listed in `SHA256SUMS`, so it can be installed from the release until the npm packages are published.
+
 ## 1.0.0 (2026-12-04)
 
 First public release.

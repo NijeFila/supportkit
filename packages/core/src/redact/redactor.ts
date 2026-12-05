@@ -400,12 +400,34 @@ export class Redactor {
     return out;
   }
 
+  /**
+   * Values of credential-bearing keys. An ordinary key's value can hold a pair of its own
+   * (`env: DB_PASSWORD=…`), so such a value is read again, a few levels deep at most.
+   */
+  private keyValuesIn(text: string, depth: number): string {
+    return text.replace(
+      KEY_VALUE,
+      (match, quote: string, key: string, sep: string, value: string) => {
+        // Values that start with "[" are markers an earlier pass already inserted.
+        if (value.replace(/^["']/, '').startsWith('[')) return match;
+        if (!isSensitiveKey(key)) {
+          return depth < 3 && /[:=]/.test(value)
+            ? `${quote}${key}${quote}${sep}${this.keyValuesIn(value, depth + 1)}`
+            : match;
+        }
+        this.count('secret');
+        const q = value[0] === '"' || value[0] === "'" ? value[0] : '';
+        return `${quote}${key}${quote}${sep}${q}[redacted]${q}`;
+      },
+    );
+  }
+
   private ipsIn(text: string): string {
     if (this.options.ip === 'keep') return text;
     let out = text.replace(IPV4, (candidate, offset: number, whole: string) => {
-      // "version 3.2.1.0" and "nginx/1.25.3.1" are versions, not addresses.
+      // "version 3.2.1.0" and "ver 3.2.1.0" are versions, not addresses; "server 3.2.1.0" is one.
       const before = whole.slice(Math.max(0, offset - 9), offset);
-      if (/(?:version\s|ver\s|v)$/i.test(before) || !parseIp(candidate)) return candidate;
+      if (/\b(?:version|ver)\s$/i.test(before) || !parseIp(candidate)) return candidate;
       return this.ip(candidate);
     });
     out = out.replace(IPV6_CANDIDATE, (candidate) =>
@@ -436,16 +458,7 @@ export class Redactor {
         return `${name}${sep}${scheme ?? ''}${space}[redacted]`;
       },
     );
-    out = out.replace(
-      KEY_VALUE,
-      (match, quote: string, key: string, sep: string, value: string) => {
-        // Values that start with "[" are markers an earlier pass already inserted.
-        if (!isSensitiveKey(key) || value.replace(/^["']/, '').startsWith('[')) return match;
-        this.count('secret');
-        const q = value[0] === '"' || value[0] === "'" ? value[0] : '';
-        return `${quote}${key}${quote}${sep}${q}[redacted]${q}`;
-      },
-    );
+    out = this.keyValuesIn(out, 0);
     if (this.options.userPaths) {
       out = out.replace(/(\/home\/|\/Users\/)([^/\s"']+)(?=\/)/g, (_, prefix: string) => {
         this.count('user-path');

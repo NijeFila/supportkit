@@ -2,7 +2,7 @@
 
 `@nijefila/supportkit-core` is the engine behind the CLI and the browser app. It is an ES module with one dependency, fflate for gzip, and no Node.js built-ins, so the same code runs in browsers, Web Workers and Node.js 22 or later.
 
-The package is not on npm yet. Until it is, build it from this repository (`pnpm install && pnpm build`) and depend on `packages/core` by path, or install the tarball that `npm pack` creates there.
+The package is not on npm yet. Until it is, install the tarball attached to each release since 1.0.1 (`npm install https://github.com/NijeFila/supportkit/releases/download/v1.0.1/nijefila-supportkit-core-1.0.1.tgz`, checksum in that release's `SHA256SUMS`), or build it from this repository (`pnpm install && pnpm build`) and depend on `packages/core` by path.
 
 ## Inputs
 

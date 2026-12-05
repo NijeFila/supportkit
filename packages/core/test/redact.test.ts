@@ -52,6 +52,14 @@ describe('Redactor.text', () => {
     );
   });
 
+  it('looks inside the value of an ordinary key for a credential-bearing pair', () => {
+    expect(r.text('- secret in .env: DB_PASSWORD=Example-not-real-1')).toBe(
+      '- secret in .env: DB_PASSWORD=[redacted]',
+    );
+    expect(r.text('config: api_key=abc123, page: 2')).toBe('config: api_key=[redacted], page: 2');
+    expect(r.text('step: build=ok')).toBe('step: build=ok');
+  });
+
   it('redacts private keys, card numbers and emails', () => {
     expect(r.text('-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----')).toBe(
       '[private-key]',
@@ -114,6 +122,12 @@ describe('IP handling', () => {
     expect(t.text('client 198.51.100.77 and 2001:db8:abcd:12::9')).toBe(
       'client 198.51.100.0/24 and 2001:db8:abcd::/48',
     );
+  });
+
+  it('removes an address after a word that only ends in "ver"', () => {
+    expect(
+      new Redactor({ ip: 'remove' }).text('server 203.0.113.7, driver 203.0.113.8, ver 3.2.1.0'),
+    ).toBe('server [ip], driver [ip], ver 3.2.1.0');
   });
 
   it('leaves version numbers and times alone', () => {
