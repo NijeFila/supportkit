@@ -182,6 +182,13 @@ const KEY_VALUE =
 const EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g;
 const IPV4 = /(?<![\w./])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])/g;
 /**
+ * A home directory at the start of an absolute path. "/var/www/home/x", "/api/Users/42" and URL
+ * paths continue a longer path, and a request target ("GET /home/about") names a page; neither
+ * holds a user name.
+ */
+const HOME_PATH =
+  /(?<![\w.~%-])(?<!\b(?:GET|HEAD|POST|PUT|DELETE|PATCH|OPTIONS|CONNECT|TRACE|PROPFIND) )(\/home\/|\/Users\/)([^/\s"'():;,]+)/g;
+/**
  * IPv6, including forms that end in an IPv4 address (`::ffff:203.0.113.7`). A colon right after
  * a name (`client_ip:2001:db8::7`) separates a key from the address rather than belonging to it.
  */
@@ -428,25 +435,44 @@ export class Redactor {
     );
   }
 
+  /** The replacement for an IPv6-shaped candidate, or undefined when it is not an address. */
+  private ipv6(candidate: string): string | undefined {
+    if (!/\d/.test(candidate) || candidate.split(':').length < 3) return undefined;
+    if (parseIp(candidate)) return this.ip(candidate);
+    // Apache 2.4 writes IPv6 clients with the port appended: [client 2001:db8::1:51234].
+    const port = /:(\d{1,5})$/.exec(candidate);
+    const address = port ? candidate.slice(0, port.index) : '';
+    return port && parseIp(address)?.version === 6 ? `${this.ip(address)}:${port[1]!}` : undefined;
+  }
+
   private ipsIn(text: string): string {
     if (this.options.ip === 'keep') return text;
-    // IPv6 first: an IPv4-mapped address must be replaced whole, not just its IPv4 tail.
-    const out = text.replace(IPV6_CANDIDATE, (candidate) => {
-      if (!/\d/.test(candidate) || candidate.split(':').length < 3) return candidate;
-      if (parseIp(candidate)) return this.ip(candidate);
-      // Apache 2.4 writes IPv6 clients with the port appended: [client 2001:db8::1:51234].
-      const port = /:(\d{1,5})$/.exec(candidate);
-      const address = port ? candidate.slice(0, port.index) : '';
-      return port && parseIp(address)?.version === 6
-        ? `${this.ip(address)}:${port[1]!}`
-        : candidate;
-    });
-    return out.replace(IPV4, (candidate, offset: number, whole: string) => {
+    // Both passes read the original text: an IPv4-mapped address is replaced whole, and its IPv4
+    // tail, or the network a replacement wrote ("203.0.113.0/24"), is never matched again.
+    const edits: { start: number; end: number; value: string }[] = [];
+    for (const m of text.matchAll(IPV6_CANDIDATE)) {
+      const value = this.ipv6(m[0]);
+      if (value !== undefined) edits.push({ start: m.index, end: m.index + m[0].length, value });
+    }
+    const replaced = edits.length;
+    for (const m of text.matchAll(IPV4)) {
+      const start = m.index;
+      const end = start + m[0].length;
+      if (edits.some((e, i) => i < replaced && start < e.end && end > e.start)) continue;
       // "version 3.2.1.0" and "ver: 3.2.1.0" are versions, not addresses; "server 3.2.1.0" is one.
-      const before = whole.slice(Math.max(0, offset - 12), offset);
-      if (VERSION_BEFORE.test(before) || !parseIp(candidate)) return candidate;
-      return this.ip(candidate);
-    });
+      const before = text.slice(Math.max(0, start - 12), start);
+      if (VERSION_BEFORE.test(before) || !parseIp(m[0])) continue;
+      edits.push({ start, end, value: this.ip(m[0]) });
+    }
+    if (edits.length === 0) return text;
+    edits.sort((a, b) => a.start - b.start);
+    let out = '';
+    let at = 0;
+    for (const e of edits) {
+      out += text.slice(at, e.start) + e.value;
+      at = e.end;
+    }
+    return out + text.slice(at);
   }
 
   /** Free text: log messages, sample lines, stack traces. */
@@ -475,7 +501,7 @@ export class Redactor {
         this.count('user-path');
         return `${prefix}[user]`;
       };
-      out = out.replace(/(\/home\/|\/Users\/)([^/\s"'():;,]+)/g, user);
+      out = out.replace(HOME_PATH, user);
       out = out.replace(/([A-Za-z]:\\Users\\)([^\\\s"'():;,]+)/g, user);
     }
     out = out.replace(CARD, (candidate) => {

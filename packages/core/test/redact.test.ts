@@ -98,6 +98,21 @@ describe('Redactor.text', () => {
     expect(r.text('/Users/jane/Projects/app/src/x.ts')).toBe('/Users/[user]/Projects/app/src/x.ts');
     expect(r.text('cd /home/jdoe: permission denied')).toBe('cd /home/[user]: permission denied');
     expect(r.text('owner C:\\Users\\Jane')).toBe('owner C:\\Users\\[user]');
+    expect(r.text('file:///home/jdoe/notes.txt')).toBe('file:///home/[user]/notes.txt');
+  });
+
+  it('leaves web paths that only contain "home" or "Users" alone', () => {
+    // A segment inside a longer path, a URL path and a request target name pages, not people.
+    expect(r.text('open() "/var/www/site/home/index.php" failed')).toBe(
+      'open() "/var/www/site/home/index.php" failed',
+    );
+    expect(r.text('request: "GET /home/about HTTP/1.1"')).toBe(
+      'request: "GET /home/about HTTP/1.1"',
+    );
+    expect(r.text('upstream /api/Users/42 timed out')).toBe('upstream /api/Users/42 timed out');
+    expect(r.text('referrer: "https://www.example.com/home/sale"')).toBe(
+      'referrer: "https://www.example.com/home/sale"',
+    );
   });
 
   it('treats long hexadecimal tokens as secrets', () => {
@@ -131,6 +146,10 @@ describe('IP handling', () => {
     expect(t.text('client 198.51.100.77 and 2001:db8:abcd:12::9')).toBe(
       'client 198.51.100.0/24 and 2001:db8:abcd::/48',
     );
+    // A mapped address is truncated once, as its IPv4 network, and counted once.
+    const mapped = new Redactor({ ip: 'truncate' });
+    expect(mapped.text('client ::ffff:203.0.113.7')).toBe('client 203.0.113.0/24');
+    expect(mapped.counts()).toMatchObject({ ip: 1 });
   });
 
   it('removes an address after a word that only ends in "ver"', () => {
