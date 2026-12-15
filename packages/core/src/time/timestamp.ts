@@ -206,19 +206,43 @@ export function zoneOffsetAt(zone: string, utcMs: number): number {
   return offset;
 }
 
+const DAY_MS = 86_400_000;
+const wallCache = new Map<string, { shift: number; offset: number }>();
+
 /**
  * Converts a wall-clock time in `zone` to an instant. Times inside a DST gap resolve with the
  * offset in force before the gap; ambiguous times in an overlap resolve to the first occurrence.
  */
 export function wallClockToUtc(zone: string, wallMs: number): { ms: number; offset: number } {
-  const first = zoneOffsetAt(zone, wallMs);
-  let ms = wallMs - first * 60_000;
-  const second = zoneOffsetAt(zone, ms);
-  if (second !== first) {
-    const candidate = wallMs - second * 60_000;
-    ms = zoneOffsetAt(zone, candidate) === second ? Math.min(ms, candidate) : ms;
+  // Transitions fall on quarter hours of the wall clock too, so the answer holds for the whole
+  // quarter hour and logs with many entries per minute pay for it once.
+  const key = `${zone}|${Math.floor(wallMs / 900_000)}`;
+  let resolved = wallCache.get(key);
+  if (!resolved) {
+    resolved = resolveWallClock(zone, wallMs);
+    if (wallCache.size > 20_000) wallCache.clear();
+    wallCache.set(key, resolved);
   }
-  return { ms, offset: zoneOffsetAt(zone, ms) };
+  return { ms: wallMs - resolved.shift * 60_000, offset: resolved.offset };
+}
+
+function resolveWallClock(zone: string, wallMs: number): { shift: number; offset: number } {
+  // A day either side of a transition, the zone is on the offsets that meet at it. An offset fits
+  // when the instant it gives has that offset; in an overlap both fit, in a gap neither does.
+  const before = zoneOffsetAt(zone, wallMs - DAY_MS);
+  const candidates = new Set([
+    before,
+    zoneOffsetAt(zone, wallMs),
+    zoneOffsetAt(zone, wallMs + DAY_MS),
+  ]);
+  let best: number | undefined;
+  for (const offset of candidates) {
+    if (zoneOffsetAt(zone, wallMs - offset * 60_000) !== offset) continue;
+    // The larger offset gives the earlier instant, which is the first occurrence.
+    if (best === undefined || offset > best) best = offset;
+  }
+  if (best !== undefined) return { shift: best, offset: best };
+  return { shift: before, offset: zoneOffsetAt(zone, wallMs - before * 60_000) };
 }
 
 /** A wall-clock time with an IANA zone name. Unknown names stay floating. */

@@ -7,6 +7,7 @@ import {
   parseNamedZoneTime,
   resolveFloating,
   TimeBasisTracker,
+  wallClockToUtc,
 } from '../src/index.js';
 
 describe('timestamps', () => {
@@ -49,6 +50,53 @@ describe('timestamps', () => {
       120,
     );
     expect(parseNamedZoneTime(Date.UTC(2024, 6, 15, 13, 55, 36), 'UTC')?.offset).toBe(0);
+  });
+
+  it('converts wall-clock times next to daylight-saving transitions', () => {
+    const at = (zone: string, wall: string) => {
+      const { ms, offset } = wallClockToUtc(zone, Date.parse(`${wall}Z`));
+      return { utc: new Date(ms).toISOString().slice(0, 16), offset };
+    };
+    // Belgrade springs forward from 02:00 to 03:00 local on 31 March 2024.
+    expect(at('Europe/Belgrade', '2024-03-31T01:30')).toEqual({
+      utc: '2024-03-31T00:30',
+      offset: 60,
+    });
+    expect(at('Europe/Belgrade', '2024-03-31T03:30')).toEqual({
+      utc: '2024-03-31T01:30',
+      offset: 120,
+    });
+    // 02:30 never happened: read with the offset before the gap, which lands on 03:30 +02:00.
+    expect(at('Europe/Belgrade', '2024-03-31T02:30')).toEqual({
+      utc: '2024-03-31T01:30',
+      offset: 120,
+    });
+    // 02:30 happened twice on 27 October 2024: the first occurrence is still on +02:00.
+    expect(at('Europe/Belgrade', '2024-10-27T02:30')).toEqual({
+      utc: '2024-10-27T00:30',
+      offset: 120,
+    });
+    expect(at('Europe/Belgrade', '2024-10-27T03:30')).toEqual({
+      utc: '2024-10-27T02:30',
+      offset: 60,
+    });
+    expect(at('America/New_York', '2024-03-10T02:30')).toEqual({
+      utc: '2024-03-10T07:30',
+      offset: -240,
+    });
+    expect(at('America/New_York', '2024-11-03T01:30')).toEqual({
+      utc: '2024-11-03T05:30',
+      offset: -240,
+    });
+    // Lord Howe Island moves by 30 minutes.
+    expect(at('Australia/Lord_Howe', '2024-10-06T01:45')).toEqual({
+      utc: '2024-10-05T15:15',
+      offset: 630,
+    });
+    expect(at('Australia/Lord_Howe', '2024-04-07T01:45')).toEqual({
+      utc: '2024-04-06T14:45',
+      offset: 660,
+    });
   });
 
   it('leaves unknown zone names floating rather than guessing', () => {
