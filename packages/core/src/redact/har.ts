@@ -1,4 +1,4 @@
-import type { Redactor } from './redactor.js';
+import { isSensitiveKey, type Redactor } from './redactor.js';
 
 /**
  * Rebuilds a HAR from an allowlist of fields. Anything not listed (comments, websocket frames,
@@ -95,7 +95,8 @@ function query(list: unknown, r: Redactor): SanitizedHeader[] {
     .filter((q): q is Json => Boolean(q) && typeof q === 'object')
     .map((q) => {
       const name = str(q.name);
-      if (allowed.has(name.toLowerCase())) return { name, value: str(q.value) };
+      if (allowed.has(name.toLowerCase()) && !isSensitiveKey(name))
+        return { name, value: str(q.value) };
       r.note('query');
       return { name, value: '[redacted]' };
     });

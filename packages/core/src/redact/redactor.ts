@@ -180,8 +180,14 @@ const AUTH_SCHEME =
 const KEY_VALUE =
   /(["']?)([A-Za-z_][\w.-]{0,63})\1(\s*[:=]\s*)("(?:[^"\\]|\\.)*"|'[^']*'|[^\s,;&}\]]+)/g;
 const EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g;
-const IPV4 = /(?<![\w.:/])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])/g;
-const IPV6_CANDIDATE = /(?<![\w:])[0-9a-fA-F:]{6,}(?:%\w+)?(?![\w:])/g;
+const IPV4 = /(?<![\w./])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])/g;
+/**
+ * IPv6, including forms that end in an IPv4 address (`::ffff:203.0.113.7`). A colon right after
+ * a name (`client_ip:2001:db8::7`) separates a key from the address rather than belonging to it.
+ */
+const IPV6_CANDIDATE =
+  /(?:(?<![\w:.])|(?<=[A-Za-z_]:))(?:[0-9a-fA-F:]*:(?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F:]{6,})(?:%\w+)?(?![\w:]|\.\d)/g;
+const VERSION_BEFORE = /\b(?:version|ver)\s*[:=]?\s*$/i;
 const CARD = /\b(?:\d[ -]?){12,18}\d\b/g;
 // '/' is left out so long file paths are not mistaken for tokens.
 const HIGH_ENTROPY = /(?<![\w/+=-])[A-Za-z0-9+_-]{32,}={0,2}(?![\w+=-])/g;
@@ -424,18 +430,23 @@ export class Redactor {
 
   private ipsIn(text: string): string {
     if (this.options.ip === 'keep') return text;
-    let out = text.replace(IPV4, (candidate, offset: number, whole: string) => {
-      // "version 3.2.1.0" and "ver 3.2.1.0" are versions, not addresses; "server 3.2.1.0" is one.
-      const before = whole.slice(Math.max(0, offset - 9), offset);
-      if (/\b(?:version|ver)\s$/i.test(before) || !parseIp(candidate)) return candidate;
+    // IPv6 first: an IPv4-mapped address must be replaced whole, not just its IPv4 tail.
+    const out = text.replace(IPV6_CANDIDATE, (candidate) => {
+      if (!/\d/.test(candidate) || candidate.split(':').length < 3) return candidate;
+      if (parseIp(candidate)) return this.ip(candidate);
+      // Apache 2.4 writes IPv6 clients with the port appended: [client 2001:db8::1:51234].
+      const port = /:(\d{1,5})$/.exec(candidate);
+      const address = port ? candidate.slice(0, port.index) : '';
+      return port && parseIp(address)?.version === 6
+        ? `${this.ip(address)}:${port[1]!}`
+        : candidate;
+    });
+    return out.replace(IPV4, (candidate, offset: number, whole: string) => {
+      // "version 3.2.1.0" and "ver: 3.2.1.0" are versions, not addresses; "server 3.2.1.0" is one.
+      const before = whole.slice(Math.max(0, offset - 12), offset);
+      if (VERSION_BEFORE.test(before) || !parseIp(candidate)) return candidate;
       return this.ip(candidate);
     });
-    out = out.replace(IPV6_CANDIDATE, (candidate) =>
-      /\d/.test(candidate) && candidate.split(':').length > 2 && parseIp(candidate)?.version === 6
-        ? this.ip(candidate)
-        : candidate,
-    );
-    return out;
   }
 
   /** Free text: log messages, sample lines, stack traces. */
@@ -460,14 +471,12 @@ export class Redactor {
     );
     out = this.keyValuesIn(out, 0);
     if (this.options.userPaths) {
-      out = out.replace(/(\/home\/|\/Users\/)([^/\s"']+)(?=\/)/g, (_, prefix: string) => {
+      const user = (_: string, prefix: string) => {
         this.count('user-path');
         return `${prefix}[user]`;
-      });
-      out = out.replace(/([A-Za-z]:\\Users\\)([^\\\s"']+)(?=\\)/g, (_, prefix: string) => {
-        this.count('user-path');
-        return `${prefix}[user]`;
-      });
+      };
+      out = out.replace(/(\/home\/|\/Users\/)([^/\s"'():;,]+)/g, user);
+      out = out.replace(/([A-Za-z]:\\Users\\)([^\\\s"'():;,]+)/g, user);
     }
     out = out.replace(CARD, (candidate) => {
       const digits = candidate.replace(/\D/g, '');
@@ -481,7 +490,10 @@ export class Redactor {
     out = this.ipsIn(out);
     out = out.replace(HIGH_ENTROPY, (candidate) => {
       const classes = [/[a-z]/, /[A-Z]/, /\d/].filter((re) => re.test(candidate)).length;
-      if (classes < 2 || entropy(candidate) < 4) return candidate;
+      // Hexadecimal keys and ids carry at most 4 bits per character, so entropy cannot tell them
+      // from words; mixing digits and letters over 32+ characters is enough, as in paths.
+      const hex = /^[0-9a-f]+$/i.test(candidate);
+      if (classes < 2 || (!hex && entropy(candidate) < 4)) return candidate;
       this.count('secret');
       return '[secret]';
     });

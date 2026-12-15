@@ -96,6 +96,15 @@ describe('Redactor.text', () => {
     );
     expect(r.text('C:\\Users\\Jane\\AppData\\x.log')).toBe('C:\\Users\\[user]\\AppData\\x.log');
     expect(r.text('/Users/jane/Projects/app/src/x.ts')).toBe('/Users/[user]/Projects/app/src/x.ts');
+    expect(r.text('cd /home/jdoe: permission denied')).toBe('cd /home/[user]: permission denied');
+    expect(r.text('owner C:\\Users\\Jane')).toBe('owner C:\\Users\\[user]');
+  });
+
+  it('treats long hexadecimal tokens as secrets', () => {
+    const hex = '3f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a';
+    expect(r.text(`token ${hex} expired`)).toBe('token [secret] expired');
+    // Short hexadecimal values such as error codes and commit abbreviations stay readable.
+    expect(r.text('error 0x8007000e in build 3f9a8b7c')).toBe('error 0x8007000e in build 3f9a8b7c');
   });
 
   it('counts what it removed', () => {
@@ -130,7 +139,32 @@ describe('IP handling', () => {
     ).toBe('server [ip], driver [ip], ver 3.2.1.0');
   });
 
+  it('replaces IPv4-mapped IPv6 addresses whole, with the pseudonym of the IPv4 address', () => {
+    const a = new Redactor({ ip: 'pseudonymize' }, new Uint8Array(32).fill(1));
+    const pseudonym = a.ip('203.0.113.7');
+    expect(a.text('remote ::ffff:203.0.113.7 connected')).toBe(`remote ${pseudonym} connected`);
+    expect(a.text('"remoteAddress":"::ffff:203.0.113.7"')).toBe(`"remoteAddress":"${pseudonym}"`);
+  });
+
+  it('finds addresses directly after a colon', () => {
+    expect(new Redactor({ ip: 'remove' }).text('ip:203.0.113.7 client_ip:2001:db8::7')).toBe(
+      'ip:[ip] client_ip:[ip]',
+    );
+  });
+
+  it('keeps the port of an IPv6 client written as Apache 2.4 writes it', () => {
+    expect(new Redactor({ ip: 'remove' }).text('[client 2001:db8::1:51234] AH01630: denied')).toBe(
+      '[client [ip]:51234] AH01630: denied',
+    );
+  });
+
   it('leaves version numbers and times alone', () => {
+    expect(new Redactor({ ip: 'remove' }).text('version: 3.2.1.0, ver=4.3.2.1')).toBe(
+      'version: 3.2.1.0, ver=4.3.2.1',
+    );
+    expect(new Redactor({ ip: 'remove' }).text('MAC 00:1a:2b:3c:4d:5e at 10:11:12:13')).toBe(
+      'MAC 00:1a:2b:3c:4d:5e at 10:11:12:13',
+    );
     expect(new Redactor({ ip: 'remove' }).text('nginx/1.25.3 at 10:11:12 version 3.2.1.0')).toBe(
       'nginx/1.25.3 at 10:11:12 version 3.2.1.0',
     );
@@ -233,6 +267,35 @@ describe('sanitizeHar', () => {
     expect(entry.timings).toEqual({ send: 1, wait: 40, receive: 9 });
     expect((out.log as Record<string, unknown>).comment).toBeUndefined();
     expect(redactor.counts()).toMatchObject({ body: 2, cookie: 2 });
+  });
+
+  it('keeps allowlisted query values except for credential-bearing names', () => {
+    const entry = har.log.entries[0]!;
+    const withToken = {
+      log: {
+        ...har.log,
+        entries: [
+          {
+            ...entry,
+            request: {
+              ...entry.request,
+              queryString: [
+                { name: 'redirect', value: '/account' },
+                { name: 'access_token', value: 'tok-9' },
+              ],
+            },
+          },
+        ],
+      },
+    };
+    const out = sanitizeHar(
+      withToken,
+      new Redactor({ queryAllowlist: ['redirect', 'access_token'] }),
+    );
+    expect(out.log.entries[0]!.request.queryString).toEqual([
+      { name: 'redirect', value: '/account' },
+      { name: 'access_token', value: '[redacted]' },
+    ]);
   });
 
   it('keeps the HAR shape valid for tools that read it', () => {
