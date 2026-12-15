@@ -116,6 +116,10 @@ const ACCESS_FIELDS: AccessField[] = [
  */
 export async function openLog(source: ByteSource, options: OpenLogOptions = {}): Promise<LogInput> {
   const limits = resolveLimits(options.limits);
+  // Checked before reading, so a mistyped zone does not leave the source half read and open.
+  const assumed: AssumedZone | undefined = options.timezone
+    ? parseAssumedZone(options.timezone)
+    : undefined;
   const reader = new LineReader(source, options);
   const batches = reader.batches();
   const buffered: { lines: (string | null)[]; firstLine: number }[] = [];
@@ -161,9 +165,6 @@ export async function openLog(source: ByteSource, options: OpenLogOptions = {}):
     throw error;
   }
 
-  const assumed: AssumedZone | undefined = options.timezone
-    ? parseAssumedZone(options.timezone)
-    : undefined;
   const timeBasis = new TimeBasisTracker(assumed?.label);
   const fields: Record<string, number> = {};
   const counts = {

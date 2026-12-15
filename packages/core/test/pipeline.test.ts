@@ -115,6 +115,25 @@ describe('openLog', () => {
     });
   });
 
+  it('refuses an unknown time zone without reading the input', async () => {
+    let pulled = 0;
+    let cancelled = false;
+    const source = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          pulled++;
+          controller.enqueue(new TextEncoder().encode(`${combined(pulled)}\n`));
+        },
+        cancel() {
+          cancelled = true;
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    await expect(openLog(source, { timezone: 'Mars/Olympus_Mons' })).rejects.toThrow(/time zone/);
+    expect(pulled === 0 || cancelled).toBe(true);
+  });
+
   it('keeps floating timestamps floating without an assumption', async () => {
     const input = await openLog('2024/07/01 12:00:00 [error] 1#1: *1 boom');
     await drain(input);
