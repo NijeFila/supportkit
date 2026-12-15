@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   analyzeAccessLog,
   analyzeErrorLog,
+  analyzeHar,
   buildReport,
   csvCell,
   escapeHtml,
@@ -57,6 +58,63 @@ function errorLog(): string {
   );
   return lines.join('\n');
 }
+
+describe('buildReport with unusual inputs', () => {
+  it('redacts the example of trailing fields it quotes in the limitations', async () => {
+    const lines = Array.from(
+      { length: 30 },
+      (_, i) =>
+        `198.51.100.${i + 1} - - [10/Mar/2026:10:00:${String(i).padStart(2, '0')} +0000] "GET / HTTP/1.1" 200 12 "-" "curl/8" 203.0.113.77 alice@example.com`,
+    );
+    const analysis = await analyzeAccessLog(lines.join('\n'));
+    expect(analysis.coverage.unmappedTailLines).toBe(30);
+    const markdown = renderMarkdown(buildReport([{ analysis }], { redactionKey: KEY }));
+    expect(markdown).toMatch(/extra trailing fields/);
+    expect(markdown).not.toContain('203.0.113.77');
+    expect(markdown).not.toContain('alice@example.com');
+  });
+
+  it('adds redacted examples to groups that carry a file and line', async () => {
+    const analysis = await analyzeErrorLog(
+      Array.from(
+        { length: 5 },
+        (_, i) =>
+          `[05-Mar-2024 11:0${i}:00 UTC] PHP Fatal error:  Allowed memory size of 134217728 bytes exhausted (tried to allocate 20480 bytes) for 198.51.100.${i} in /var/www/app/src/Export.php on line 88`,
+      ).join('\n'),
+    );
+    expect(analysis.groups[0]!.file).toBe('/var/www/app/src/Export.php');
+    const without = buildReport([{ analysis }], { redactionKey: KEY });
+    const withSamples = buildReport([{ analysis }], { redactionKey: KEY, includeSamples: true });
+    const evidence = (r: typeof without) =>
+      r.findings.flatMap((f) => f.evidence.map((e) => e.text));
+    const added = evidence(withSamples).filter((t) => !evidence(without).includes(t));
+    expect(added).toHaveLength(1);
+    expect(added[0]).toMatch(/^Allowed memory size of 134217728 bytes exhausted/);
+    // Only the example itself is redacted on top of the report without examples.
+    expect(withSamples.redaction.counts.ip).toBe((without.redaction.counts.ip ?? 0) + 1);
+  });
+
+  it('labels tables and redaction counts in the report language', async () => {
+    const har = await analyzeHar({
+      log: {
+        version: '1.2',
+        entries: [
+          {
+            startedDateTime: '2024-03-05T10:00:00.000Z',
+            time: 20,
+            request: { method: 'GET', url: 'https://shop.example/a?token=x', headers: [] },
+            response: { status: 404, headers: [], content: { size: 0, mimeType: 'text/html' } },
+            timings: { send: 1, wait: 18, receive: 1 },
+          },
+        ],
+      },
+    });
+    const report = buildReport([{ analysis: har }], { locale: 'sr', redactionKey: KEY });
+    const table = report.tables.find((t) => t.id === 'har-requests')!;
+    expect(table.columns[0]!.label).toBe('Metod');
+    expect(renderMarkdown(report)).toMatch(/- vrednosti parametara upita: \d/);
+  });
+});
 
 describe('buildReport', async () => {
   const access = await analyzeAccessLog(accessLog());

@@ -4,6 +4,7 @@ import {
   formatter,
   PROMPT_SCENARIOS,
   PROMPT_TEXTS,
+  redactionCounts,
   renderCsv,
   renderHtml,
   renderJson,
@@ -101,7 +102,7 @@ export function ReportView({ t, locale, items }: ViewProps & { items: Item[] }) 
 
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
   const tableId = table || report?.tables[0]?.id || '';
-  const counts = report ? Object.entries(report.redaction.counts) : [];
+  const counts = report ? redactionCounts(report) : '';
 
   return (
     <div class="view report-view">
@@ -204,9 +205,9 @@ export function ReportView({ t, locale, items }: ViewProps & { items: Item[] }) 
             </label>
           </fieldset>
           <p class="note">{t.report.notAnonymous}</p>
-          {counts.length > 0 && (
+          {counts && (
             <p class="muted small">
-              {t.report.redactedCounts}: {counts.map(([k, v]) => `${k} ${f.n(v)}`).join(', ')}
+              {t.report.redactedCounts}: {counts}
             </p>
           )}
         </form>

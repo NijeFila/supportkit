@@ -62,6 +62,15 @@ export function evidenceDetail(detail: Record<string, string | number>, locale: 
     .join(', ');
 }
 
+/** "secrets: 3, addresses: 12", with category names in the report language. */
+export function redactionCounts(report: SupportReport): string {
+  const f = formatter(report.locale);
+  const names = catalog(report.locale).labels.redacted;
+  return Object.entries(report.redaction.counts)
+    .map(([k, v]) => `${names[k] ?? k}: ${f.n(v)}`)
+    .join(', ');
+}
+
 function evidenceLine(e: ReportEvidence, locale: Locale, md: boolean): string {
   const f = formatter(locale);
   const parts = [md ? markdownCode(e.text) : e.text];
@@ -175,8 +184,8 @@ export function renderMarkdown(report: SupportReport): string {
   }
   out.push(`## ${l.redaction}`, '');
   for (const text of report.redaction.notices) out.push(`- ${markdownText(text)}`);
-  const counts = Object.entries(report.redaction.counts);
-  if (counts.length) out.push(`- ${counts.map(([k, v]) => `${k}: ${f.n(v)}`).join(', ')}`);
+  const counts = redactionCounts(report);
+  if (counts) out.push(`- ${markdownText(counts)}`);
   out.push('');
   return out.join('\n');
 }
@@ -282,13 +291,7 @@ ${report.tables.map((t) => htmlTable(t, locale)).join('\n')}
 ${report.limitations.length ? `<h2>${escapeHtml(l.limitations)}</h2><ul>${report.limitations.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>` : ''}
 <h2>${escapeHtml(l.redaction)}</h2>
 <ul>${report.redaction.notices.map((x) => `<li>${escapeHtml(x)}</li>`).join('')}${
-    Object.keys(report.redaction.counts).length
-      ? `<li>${escapeHtml(
-          Object.entries(report.redaction.counts)
-            .map(([k, v]) => `${k}: ${f.n(v)}`)
-            .join(', '),
-        )}</li>`
-      : ''
+    redactionCounts(report) ? `<li>${escapeHtml(redactionCounts(report))}</li>` : ''
   }</ul>
 </main>
 </body>

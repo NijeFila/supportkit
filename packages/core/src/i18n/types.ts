@@ -77,12 +77,15 @@ export interface Catalog {
       | 'size'
       | 'type'
       | 'durations'
-      | 'example',
+      | 'example'
+      | 'method',
       string
     >;
     metrics: Record<string, string>;
     /** Names of evidence detail keys (waitMs, share, …). */
     detail: Record<string, string>;
+    /** Names of redaction categories, as counted in a report (secret, ip, query, …). */
+    redacted: Record<string, string>;
   };
   /** Sentences for coverage and limitations. */
   notes: Record<string, (p: Params, f: Formatter) => string>;

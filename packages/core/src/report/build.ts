@@ -246,7 +246,7 @@ function inputOf(source: ReportSource, r: Redactor): ReportInput {
   };
 }
 
-function limitationsOf(a: Analysis, locale: Locale): string[] {
+function limitationsOf(a: Analysis, locale: Locale, r: Redactor): string[] {
   const out: string[] = [];
   const add = (id: string, params = {}) => out.push(note(locale, id, params));
   if (a.kind === 'har') {
@@ -269,8 +269,12 @@ function limitationsOf(a: Analysis, locale: Locale): string[] {
   if (c.invalidLines) add('invalid-lines', { invalid: c.invalidLines, lines: c.lines });
   if (c.oversizedLines) add('oversized-lines', { count: c.oversizedLines });
   if (c.truncated) add('truncated');
+  // The example is raw log text, so it is redacted like every other string from the input.
   if (c.unmappedTailLines)
-    add('unmapped-tail', { count: c.unmappedTailLines, sample: c.unmappedTailSample ?? '' });
+    add('unmapped-tail', {
+      count: c.unmappedTailLines,
+      sample: r.text(c.unmappedTailSample ?? ''),
+    });
   for (const n of c.notes) {
     const m = /^ambiguous-duration:(.+)$/.exec(n);
     if (m) add('duration-ambiguous', { key: m[1]! });
@@ -360,8 +364,16 @@ export function buildReport(sources: ReportSource[], options: ReportOptions = {}
     const floating = isFloating(a);
     const m = new Materializer(r, locale, floating, crawlerNames);
     const kind = a.kind === 'access' ? 'access' : a.kind === 'events' ? 'errors' : 'har';
-    for (const finding of a.findings) findings.push(m.finding(finding, kind));
-    for (const text of limitationsOf(a, locale))
+    // The first finding that cites an error group is where that group's example goes.
+    const findingOfGroup = new Map<string, ReportFinding>();
+    for (const finding of a.findings) {
+      const materialized = m.finding(finding, kind);
+      findings.push(materialized);
+      for (const e of finding.evidence)
+        if (e.kind === 'group' && !findingOfGroup.has(e.groupId))
+          findingOfGroup.set(e.groupId, materialized);
+    }
+    for (const text of limitationsOf(a, locale, r))
       if (!limitations.includes(text)) limitations.push(text);
     if (a.kind !== 'har' && a.timeRange) {
       range = range
@@ -517,9 +529,7 @@ export function buildReport(sources: ReportSource[], options: ReportOptions = {}
       });
       if (options.includeSamples) {
         for (const g of a.groups.slice(0, maxRows)) {
-          const finding = findings.find(
-            (x) => x.source === 'errors' && x.evidence.some((e) => e.text === r.text(g.template)),
-          );
+          const finding = findingOfGroup.get(g.id);
           const sample = g.samples[0];
           if (finding && sample)
             finding.evidence.push({
@@ -541,7 +551,7 @@ export function buildReport(sources: ReportSource[], options: ReportOptions = {}
         id: 'har-requests',
         title: labels.report.har,
         columns: [
-          { key: 'method', label: 'Method', type: 'text' },
+          { key: 'method', label: labels.report.method, type: 'text' },
           { key: 'url', label: labels.report.url, type: 'text' },
           { key: 'status', label: labels.report.status, type: 'number' },
           { key: 'type', label: labels.report.type, type: 'text' },
