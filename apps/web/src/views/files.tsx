@@ -239,6 +239,7 @@ function FileRow({
                   </option>
                 ))}
                 <option value="json">JSON</option>
+                <option value="w3c">W3C extended (IIS, CloudFront)</option>
               </select>
             </label>
             <label>

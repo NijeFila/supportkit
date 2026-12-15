@@ -24,7 +24,7 @@ const en = {
   files: {
     title: 'Open files',
     intro:
-      'Access logs (Apache, nginx, Caddy, JSON), error logs (nginx, Apache, PHP, application logs), gzip archives and HAR files from the browser’s network panel. Several files can be opened together.',
+      'Access logs (Apache, nginx, IIS, CloudFront, Caddy, JSON), error logs (nginx, Apache, PHP, application logs), gzip archives and HAR files from the browser’s network panel. Several files can be opened together.',
     choose: 'Choose files',
     drop: 'or drop them here',
     dropActive: 'Drop to analyse',
@@ -271,7 +271,7 @@ const sr: Strings = {
   files: {
     title: 'Otvori fajlove',
     intro:
-      'Access logovi (Apache, nginx, Caddy, JSON), logovi grešaka (nginx, Apache, PHP, logovi aplikacija), gzip arhive i HAR fajlovi iz mrežnog panela pregledača. Može se otvoriti više fajlova odjednom.',
+      'Access logovi (Apache, nginx, IIS, CloudFront, Caddy, JSON), logovi grešaka (nginx, Apache, PHP, logovi aplikacija), gzip arhive i HAR fajlovi iz mrežnog panela pregledača. Može se otvoriti više fajlova odjednom.',
     choose: 'Izaberi fajlove',
     drop: 'ili ih prevuci ovde',
     dropActive: 'Pusti za analizu',

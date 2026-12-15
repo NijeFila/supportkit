@@ -280,6 +280,7 @@ function limitationsOf(a: Analysis, locale: Locale, r: Redactor): string[] {
   for (const n of c.notes) {
     const m = /^ambiguous-duration:(.+)$/.exec(n);
     if (m) add('duration-ambiguous', { key: m[1]! });
+    else if (n === 'bytes-include-headers') add('bytes-include-headers');
   }
   if (a.filteredOut) add('filtered', { count: a.filteredOut });
   if (a.kind === 'access') {

@@ -21,6 +21,7 @@ Every result records which format was used, whether it was detected or chosen, a
 | `vhost-combined` | Apache `vhost_combined`                                   | Leading `host:port`                                                                                                   |
 | `common`         | Common Log Format                                         | No referrer or user agent, so no crawler or browser analysis                                                          |
 | `json`           | JSON lines                                                | Caddy, Traefik, Elastic Common Schema, pino-http and nginx `escape=json` are recognised; other layouts need a mapping |
+| `w3c`            | W3C extended log (IIS, Amazon CloudFront)                 | Columns come from the file's `#Fields:` line; see below                                                               |
 
 All presets accept extra fields after the standard ones. Common nginx timing suffixes are read: `rt=` or `request_time=` becomes the response time and `urt=` or `upstream_response_time=` the upstream time (both in seconds); `uct=`, `uht=`, `ua=`, `us=` and `cs=` are recognised and ignored. Anything else is counted as an unmapped tail and reported, with an example, so you can describe it with `--log-pattern`.
 
@@ -48,6 +49,15 @@ supportkit logs app.json.log --map time=ts --map status=res.code --map duration=
 Mapping names: `time`, `client`, `user`, `method`, `path`/`url`/`target`, `protocol`, `status`, `bytes`, `referer`, `ua`/`user-agent`, `host`, `duration`, `upstream`, `xff`, `level`, `message`. Units: `s`, `ms`, `us`, `ns`. Paths use dots for nesting.
 
 Epoch timestamps are read as seconds, milliseconds, microseconds or nanoseconds according to their magnitude.
+
+### W3C extended logs (IIS, CloudFront)
+
+These files name their own columns in a `#Fields:` line, and the parser is built from the first one it finds. Lines starting with `#` are skipped, including the directives IIS repeats after a restart. A line with a different number of columns is counted as unreadable, so a restart with other fields shows up as a drop in coverage rather than as shifted values.
+
+- Times are UTC, as the format requires.
+- `time-taken` is in milliseconds in IIS and in seconds in CloudFront and the W3C definition. IIS is recognised by its `#Software:` line or by fields only IIS writes (`s-sitename`, `sc-substatus`, `sc-win32-status`); CloudFront by its `x-edge-` fields. A log that is neither is read as seconds.
+- `sc-bytes` includes the response headers, and the report says so.
+- CloudFront logs its own domain in `cs(Host)`; the host the visitor asked for (`x-host-header`) is used instead. User agents are decoded (`+` for spaces in IIS, percent-encoding in CloudFront). CloudFront's status `000`, for a viewer who left before the response, counts as a request without a status.
 
 ## Error and application logs
 

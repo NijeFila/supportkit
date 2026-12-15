@@ -1054,6 +1054,8 @@ export const sr: Catalog = {
       'Neki brojevi grupa unutar naglih porasta grešaka su približni jer su te grupe praćene u grubljoj vremenskoj rezoluciji.',
     'visitors-not-people': () =>
       'Broj zahteva i različite adrese klijenata nisu posetioci: jedna osoba može da koristi više adresa, a mnogo ljudi može da deli jednu.',
+    'bytes-include-headers': () =>
+      'Broj bajtova u ovom dnevniku (sc-bytes) obuhvata i zaglavlja odgovora, ne samo telo.',
     'bandwidth-method': () =>
       'Protok je zbir veličina tela odgovora onako kako su zabeležene. Ne uključuje zaglavlja (osim ako ih format beleži), dodatni saobraćaj zbog TLS-a niti sve što isporuči CDN.',
     'crawler-not-visibility': () =>

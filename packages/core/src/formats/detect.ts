@@ -4,6 +4,7 @@ import { compileAccessPattern } from './access-pattern.js';
 import { EVENT_FORMATS } from './events.js';
 import { jsonAccessFormat, jsonEventFormat, type JsonFieldMapping } from './json.js';
 import type { LogFormat } from './types.js';
+import { w3cAccessFormat } from './w3c.js';
 
 export interface DetectionCandidate {
   id: string;
@@ -75,6 +76,10 @@ function candidates(sample: readonly string[], options: DetectOptions): LogForma
       if (events) formats.push(events);
     }
   }
+  if (sample.some((line) => line.startsWith('#'))) {
+    const w3c = w3cAccessFormat(sample);
+    if (w3c) formats.push(w3c);
+  }
   return options.kind ? formats.filter((f) => f.kind === options.kind) : formats;
 }
 
@@ -115,6 +120,7 @@ export const FORMAT_IDS = [
   'json',
   'json-access',
   'json-events',
+  'w3c',
 ] as const;
 
 /** Resolves a format chosen by the user: a built-in id, a JSON variant, or a custom pattern. */
@@ -140,6 +146,16 @@ export function resolveFormat(
         id,
       );
     }
+    return format;
+  }
+  if (id === 'w3c' || id.startsWith('w3c:')) {
+    const format = w3cAccessFormat(sample);
+    if (!format)
+      throw new InputError(
+        'unsupported-format',
+        'The sample has no #Fields line, which W3C extended logs (IIS, CloudFront) start with.',
+        id,
+      );
     return format;
   }
   throw new InputError(

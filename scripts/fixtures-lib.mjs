@@ -422,6 +422,119 @@ export function caddyJsonLog(seed = 4) {
   return out;
 }
 
+const W3C_DATE = (ms) => new Date(ms).toISOString().slice(0, 10);
+const W3C_TIME = (ms) => new Date(ms).toISOString().slice(11, 19);
+
+/**
+ * IIS W3C extended log with the default fields: a restart at 11:00 repeats the directives, the
+ * orders API fails from 10:00 to 12:00, search is slow, and scanners probe for well-known files.
+ */
+export function iisW3cLog(seed = 14) {
+  const random = rng(seed);
+  const fields =
+    'date time s-ip cs-method cs-uri-stem cs-uri-query s-port cs-username c-ip cs(User-Agent) cs(Referer) sc-status sc-substatus sc-win32-status time-taken';
+  const header = (ms) => [
+    '#Software: Microsoft Internet Information Services 10.0',
+    '#Version: 1.0',
+    `#Date: ${W3C_DATE(ms)} ${W3C_TIME(ms)}`,
+    `#Fields: ${fields}`,
+  ];
+  const start = Date.UTC(2026, 2, 10, 8, 0, 0);
+  const out = header(start);
+  for (let i = 0; i < 800; i++) {
+    const ms = start + i * 27_000 + Math.floor(random() * 20_000);
+    if (i === 400) out.push(...header(ms));
+    const probe = random() < 0.03;
+    const target = probe
+      ? pick(random, PROBES)
+      : pick(random, [...PAGES, ...ASSETS, '/api/orders', '/api/orders', '/api/cart']);
+    const [stem, query = '-'] = target.split('?');
+    const failing =
+      stem === '/api/orders' && ms >= Date.UTC(2026, 2, 10, 10) && ms < Date.UTC(2026, 2, 10, 12);
+    const status = probe ? 404 : failing ? (random() < 0.7 ? 500 : 200) : 200;
+    const taken =
+      stem === '/search' ? 1500 + Math.floor(random() * 2500) : 5 + Math.floor(random() * 180);
+    const agent = probe ? 'Mozilla/5.0 zgrab/0.x' : pick(random, BROWSERS);
+    out.push(
+      [
+        W3C_DATE(ms),
+        W3C_TIME(ms),
+        '192.0.2.200',
+        stem.startsWith('/api/orders') && random() < 0.4 ? 'POST' : 'GET',
+        stem,
+        query,
+        '443',
+        '-',
+        clientIp(random),
+        agent.replace(/ /g, '+'),
+        random() < 0.3 ? 'https://www.example.org/' : '-',
+        String(status),
+        '0',
+        status === 500 ? '64' : '0',
+        String(failing && status === 500 ? 30_000 : taken),
+      ].join(' '),
+    );
+  }
+  return out;
+}
+
+/** Amazon CloudFront standard log (tab-separated, 33 fields) for a static site. */
+export function cloudfrontW3cLog(seed = 15) {
+  const random = rng(seed);
+  const out = [
+    '#Version: 1.0',
+    '#Fields: date time x-edge-location sc-bytes c-ip cs-method cs(Host) cs-uri-stem sc-status cs(Referer) cs(User-Agent) cs-uri-query cs(Cookie) x-edge-result-type x-edge-request-id x-host-header cs-protocol cs-bytes time-taken x-forwarded-for ssl-protocol ssl-cipher x-edge-response-result-type cs-protocol-version fle-status fle-encrypted-fields c-port time-to-first-byte x-edge-detailed-result-type sc-content-type sc-content-len sc-range-start sc-range-end',
+  ];
+  const start = Date.UTC(2026, 2, 10, 0, 0, 0);
+  for (let i = 0; i < 300; i++) {
+    const ms = start + i * 240_000 + Math.floor(random() * 200_000);
+    const target = pick(random, [...PAGES, ...ASSETS]);
+    const [stem, query = '-'] = target.split('?');
+    const missing = stem === '/blog/caring-for-wool' && random() < 0.5;
+    const hit = random() < 0.8;
+    const seconds = (hit ? 0.001 + random() * 0.01 : 0.05 + random() * 0.4).toFixed(3);
+    const bytes = missing ? 512 : 2000 + Math.floor(random() * 40_000);
+    out.push(
+      [
+        W3C_DATE(ms),
+        W3C_TIME(ms),
+        pick(random, ['FRA56-P1', 'AMS1-C1', 'LHR61-P2']),
+        String(bytes),
+        clientIp(random),
+        'GET',
+        'd111111abcdef8.cloudfront.net',
+        stem,
+        missing ? '404' : '200',
+        '-',
+        encodeURIComponent(pick(random, BROWSERS)),
+        query === '-' ? '-' : encodeURIComponent(query),
+        '-',
+        missing ? 'Error' : hit ? 'Hit' : 'Miss',
+        `EXAMPLE${String(i).padStart(4, '0')}requestid${Math.floor(random() * 1e9)}==`,
+        'www.example.com',
+        'https',
+        String(200 + Math.floor(random() * 300)),
+        seconds,
+        '-',
+        'TLSv1.3',
+        'TLS_AES_128_GCM_SHA256',
+        missing ? 'Error' : hit ? 'Hit' : 'Miss',
+        'HTTP/2.0',
+        '-',
+        '-',
+        String(40000 + Math.floor(random() * 20000)),
+        seconds,
+        missing ? 'Error' : hit ? 'Hit' : 'Miss',
+        'text/html',
+        String(bytes - 300),
+        '-',
+        '-',
+      ].join('\t'),
+    );
+  }
+  return out;
+}
+
 export function pinoLog() {
   const base = Date.UTC(2026, 2, 10, 14, 0, 0);
   const lines = [];

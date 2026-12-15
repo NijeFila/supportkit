@@ -993,6 +993,8 @@ export const en: Catalog = {
       'Some group counts inside error bursts are approximate because those groups were tracked at a coarser time resolution.',
     'visitors-not-people': () =>
       'Request counts and distinct client addresses are not visitors: one person can use several addresses, and many people can share one.',
+    'bytes-include-headers': () =>
+      'Byte counts in this log (sc-bytes) include the response headers as well as the body.',
     'bandwidth-method': () =>
       'Bandwidth is the sum of response body sizes as logged. It excludes headers (unless the format logs them), TLS overhead and anything served by a CDN.',
     'crawler-not-visibility': () =>

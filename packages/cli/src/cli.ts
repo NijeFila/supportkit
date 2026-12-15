@@ -673,6 +673,7 @@ function formatsCommand(): string {
     'Access logs',
     ...ACCESS_FORMATS.map((f) => `  ${f.id.padEnd(16)} ${f.label}`),
     '  json            JSON lines (Caddy, Traefik, Elastic Common Schema, pino-http, nginx escape=json)',
+    '  w3c             W3C extended log with a #Fields line (IIS, Amazon CloudFront)',
     '  (custom)        any Apache LogFormat or nginx log_format via --log-pattern',
     '',
     'Error and application logs',

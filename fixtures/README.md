@@ -17,6 +17,8 @@ the AWS key is the example key from AWS documentation).
 | access/common.log, vhost-combined.log | Other Apache presets |
 | access/nginx-timing.log | nginx combined with rt=, uct=, urt= timing fields |
 | access/caddy.json.log | Caddy JSON access log (duration in seconds) |
+| access/iis-w3c.log | IIS W3C extended log: directives repeated after a restart, /api/orders failing 10:00–12:00, slow /search, probes |
+| access/cloudfront-w3c.log | CloudFront standard log, tab-separated with percent-encoded user agents |
 | access/combined.log.gz, multi-member.log.gz, truncated.log.gz | gzip, concatenated gzip members, a cut-off archive |
 | access/invalid-mixed.log | Valid log with damaged lines mixed in |
 | access/multi-timezone.log | Two servers with different UTC offsets in one file |

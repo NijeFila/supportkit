@@ -9,6 +9,7 @@ export * from './formats/access.js';
 export * from './formats/events.js';
 export * from './formats/assembler.js';
 export * from './formats/json.js';
+export * from './formats/w3c.js';
 export * from './formats/detect.js';
 export * from './pipeline.js';
 export * from './stats/top-counter.js';
