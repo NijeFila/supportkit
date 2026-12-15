@@ -37,6 +37,7 @@ export * from './har/findings.js';
 export * from './redact/sha256.js';
 export * from './redact/redactor.js';
 export * from './redact/har.js';
+export * from './redact/w3c.js';
 export * from './version.js';
 export * from './i18n/index.js';
 export * from './report/build.js';

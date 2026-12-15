@@ -46,7 +46,7 @@ Every report lists how many values of each kind were redacted and repeats the wa
 `supportkit sanitize` writes a redacted copy of an input for when someone needs the file itself:
 
 - **HAR:** rebuilt from an allowlist rather than edited in place. Headers outside a list of content and caching headers are dropped; cookies, `Authorization`, `Set-Cookie` and similar are removed; query values, URLs in headers and redirect locations are redacted; request and response bodies are removed unless `--keep-bodies` is given (then they are text-redacted); WebSocket messages and browser-specific fields are dropped.
-- **Logs:** each line goes through the text redactor; in access logs the authenticated-user field is replaced too.
+- **Logs:** each line goes through the text redactor; in access logs the authenticated-user field is replaced too. W3C extended logs (IIS, CloudFront) are redacted column by column, following each `#Fields:` line: `cs-username` becomes `[user]`, query values in `cs-uri-query` are removed, and header columns such as `cs(Cookie)` follow the header rules above.
 
 ## Limits of redaction
 

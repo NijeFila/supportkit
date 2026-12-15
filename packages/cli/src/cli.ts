@@ -19,6 +19,7 @@ import {
   LimitExceededError,
   LineReader,
   looksLikeHar,
+  w3cLineSanitizer,
   openLog,
   parseAssumedZone,
   parseFieldMapping,
@@ -519,16 +520,20 @@ async function sanitizeCommand(session: Session, input: InputFile, out: Output):
     return;
   }
   // Logs are rewritten line by line and written as they go, so memory does not grow with the
-  // file. Only the CLF user field needs to know the format, which the first lines decide.
+  // file. Only the CLF user field and W3C columns need the format, which the first lines decide.
   const reader = new LineReader(input.open(), {
     ...(session.io.signal ? { signal: session.io.signal } : {}),
     ...(limits(o) ? { limits: limits(o)! } : {}),
   });
   const sample: string[] = [];
   let pending: (string | null)[] | undefined = [];
-  let userField: RegExp | undefined;
-  const redact = (line: string | null) =>
-    line === null ? REMOVED_LINE : redactLine(line, redactor, userField);
+  let redactOne: ((line: string) => string) | undefined;
+  const choose = (): ((line: string) => string) => {
+    if (sample.some((line) => /^#Fields:/i.test(line))) return w3cLineSanitizer(redactor);
+    const userField = clfUserField(sample);
+    return (line) => redactLine(line, redactor, userField);
+  };
+  const redact = (line: string | null) => (line === null ? REMOVED_LINE : redactOne!(line));
   const write = async (lines: string[]) => {
     if (lines.length) await out.write(`${lines.join('\n')}\n`);
   };
@@ -542,14 +547,14 @@ async function sanitizeCommand(session: Session, input: InputFile, out: Output):
       pending.push(line);
       if (line !== null) sample.push(line);
       if (sample.length < 50) continue;
-      userField = clfUserField(sample);
+      redactOne = choose();
       ready.push(...pending.map(redact));
       pending = undefined;
     }
     await write(ready);
   }
   if (pending) {
-    userField = clfUserField(sample);
+    redactOne = choose();
     await write(pending.map(redact));
   }
   done();

@@ -342,6 +342,31 @@ describe('report, prompt and sanitize', () => {
     for (const fragment of secretFragments) expect(result.stdout).not.toContain(fragment);
   });
 
+  it('sanitizes W3C logs column by column', async () => {
+    const cookie = ['session', ['ab12', 'cd34', 'ef56'].join('')].join('=');
+    const iis = join(scratch, 'u_ex260310.log');
+    writeFileSync(
+      iis,
+      [
+        '#Software: Microsoft Internet Information Services 10.0',
+        '#Fields: date time s-ip cs-method cs-uri-stem cs-uri-query s-port cs-username c-ip cs(User-Agent) cs(Cookie) cs(Referer) sc-status sc-substatus sc-win32-status time-taken',
+        `2026-03-10 10:00:00 192.0.2.10 GET /account/orders q=blue+mug&page=2 443 EXAMPLE\\jdoe 203.0.113.9 Mozilla/5.0+(Windows+NT+10.0) ${cookie} https://www.example.com/?email=jane@example.com 200 0 0 46`,
+        // After a restart IIS writes new directives, possibly with other fields.
+        '#Fields: date time cs-method cs-uri-stem cs-username c-ip sc-status',
+        '2026-03-10 11:00:00 GET /intranet/ EXAMPLE\\asmith 198.51.100.4 200',
+      ].join('\n'),
+    );
+    const out = join(scratch, 'u_ex260310.sanitized.log');
+    const result = await run(['sanitize', iis, '-o', out]);
+    expect(result.code).toBe(EXIT.ok);
+    const text = readFileSync(out, 'utf8');
+    for (const leak of ['jdoe', 'asmith', 'ab12cd34ef56', 'blue+mug', 'jane@', '203.0.113.9'])
+      expect(text, leak).not.toContain(leak);
+    expect(text).toContain(' /account/orders q=[redacted]&page=[redacted] 443 [user] ');
+    expect(text).toContain('Mozilla/5.0+(Windows+NT+10.0) [redacted] https://www.example.com/');
+    expect(text).toContain('#Fields: date time cs-method cs-uri-stem cs-username c-ip sc-status');
+  });
+
   it('never overwrites the input', async () => {
     const copy = join(scratch, 'input.log');
     writeFileSync(copy, readFileSync(fixture('privacy/secrets-access.log')));

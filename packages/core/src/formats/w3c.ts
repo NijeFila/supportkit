@@ -111,14 +111,19 @@ function setterFor(name: string, profile: Profile): { setter: Setter; field?: Ac
   }
 }
 
-/** Builds a parser from the `#Fields:` directive in `sample`, or undefined when there is none. */
-export function w3cAccessFormat(sample: readonly string[]): AccessFormat | undefined {
-  const directive = sample.map((line) => /^#Fields:\s*(.+)$/i.exec(line.trim())).find(Boolean);
-  if (!directive) return undefined;
-  const names = directive[1]!
+/** The column names of a `#Fields:` directive, lower-cased, or undefined for any other line. */
+export function w3cFieldNames(line: string): string[] | undefined {
+  const directive = /^#Fields:\s*(.+)$/i.exec(line.trim());
+  return directive?.[1]!
     .trim()
     .split(/\s+/)
     .map((name) => name.toLowerCase());
+}
+
+/** Builds a parser from the `#Fields:` directive in `sample`, or undefined when there is none. */
+export function w3cAccessFormat(sample: readonly string[]): AccessFormat | undefined {
+  const names = sample.map(w3cFieldNames).find(Boolean);
+  if (!names) return undefined;
   const profile: Profile = names.some((n) => n.startsWith('x-edge-'))
     ? 'cloudfront'
     : names.some((n) => IIS_FIELDS.has(n)) ||
