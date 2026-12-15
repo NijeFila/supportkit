@@ -7,10 +7,11 @@ import {
   InputError,
   isAbortError,
   LimitExceededError,
+  looksLikeHar,
   type Analysis,
 } from '@nijefila/supportkit-core';
 import { bundledRanges } from '@nijefila/supportkit-core/crawler-ranges';
-import type { FromWorker, ToWorker } from './protocol';
+import type { AnalyzeSource, FromWorker, ToWorker } from './protocol';
 
 // All parsing happens here, off the main thread, so a 2 GB log never blocks scrolling or typing.
 // The worker inherits the page's CSP (connect-src 'none'): it cannot send anything anywhere.
@@ -22,6 +23,13 @@ let ranges: ReturnType<typeof bundledRanges> | undefined;
 
 function post(message: FromWorker): void {
   self.postMessage(message);
+}
+
+/** HAR files saved as .json are recognised by their first bytes. */
+async function harContent(source: AnalyzeSource): Promise<boolean> {
+  const head =
+    'file' in source ? await source.file.slice(0, 512).text() : source.text.slice(0, 512);
+  return looksLikeHar(head);
 }
 
 self.onmessage = async (event: MessageEvent<ToWorker>) => {
@@ -54,7 +62,7 @@ self.onmessage = async (event: MessageEvent<ToWorker>) => {
   };
   try {
     let analysis: Analysis;
-    if (options.kind === 'har' || /\.har(\.gz)?$/i.test(name)) {
+    if (options.kind === 'har' || /\.har(\.gz)?$/i.test(name) || (await harContent(source))) {
       analysis = await analyzeHar(bytes, common);
     } else {
       ranges ??= bundledRanges();

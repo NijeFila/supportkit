@@ -524,6 +524,14 @@ export async function analyzeHar(
   return analysis;
 }
 
+/**
+ * True when a document starts the way HAR files do, with a "log" object. Files are often saved
+ * as .json; Docker's json-file logs also start with "log", but with a string value.
+ */
+export function looksLikeHar(head: string): boolean {
+  return /^\uFEFF?\s*\{\s*"log"\s*:\s*\{/.test(head);
+}
+
 function isHarObject(value: unknown): value is { log: unknown } {
   return (
     typeof value === 'object' && value !== null && !(value instanceof Uint8Array) && 'log' in value

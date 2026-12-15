@@ -1,6 +1,6 @@
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { analyzeHar, InputError } from '../src/index.js';
+import { analyzeHar, InputError, looksLikeHar } from '../src/index.js';
 
 type Header = { name: string; value: string };
 
@@ -223,6 +223,21 @@ const sample = har([
     time: 0,
   }),
 ]);
+
+describe('looksLikeHar', () => {
+  it('recognises HAR files by their first bytes, whatever their name', () => {
+    expect(looksLikeHar('{\n  "log": {\n    "version": "1.2",')).toBe(true);
+    expect(looksLikeHar('\uFEFF{"log":{"version":"1.2","creator":{')).toBe(true);
+    // Docker's json-file driver also starts with "log", but its value is a string.
+    expect(
+      looksLikeHar('{"log":"GET / 200\\n","stream":"stdout","time":"2024-03-05T10:00:00Z"}'),
+    ).toBe(false);
+    expect(looksLikeHar('{"level":30,"time":1709632800000,"msg":"request completed"}')).toBe(false);
+    expect(looksLikeHar('192.0.2.1 - - [05/Mar/2024:10:00:00 +0000] "GET / HTTP/1.1" 200 1')).toBe(
+      false,
+    );
+  });
+});
 
 describe('analyzeHar', () => {
   it('reads entries into waterfall rows with relative start times and timings', async () => {

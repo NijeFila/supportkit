@@ -18,6 +18,7 @@ import {
   isPrivateIp,
   LimitExceededError,
   LineReader,
+  looksLikeHar,
   openLog,
   parseAssumedZone,
   parseFieldMapping,
@@ -54,7 +55,14 @@ import {
   type Options,
 } from './args.js';
 import { verifyByDns, type DnsCandidate } from './dns.js';
-import { openOutput, resolveInputs, writeOutput, type InputFile, type Output } from './io.js';
+import {
+  openOutput,
+  readHead,
+  resolveInputs,
+  writeOutput,
+  type InputFile,
+  type Output,
+} from './io.js';
 import { loadRanges, updateRanges } from './ranges.js';
 import { COLOR, PLAIN, printable, renderTable, renderText, type Style } from './render-text.js';
 
@@ -281,8 +289,13 @@ class Session {
   }
 
   isHar(input: InputFile): boolean {
-    if (this.options['input-format'] === 'har') return true;
-    return /\.har(\.gz)?$/i.test(input.name);
+    const o = this.options;
+    if (o['input-format'] === 'har') return true;
+    if (/\.har(\.gz)?$/i.test(input.name)) return true;
+    // HAR files are often saved as .json; the first bytes tell them apart from JSON logs.
+    return !o['input-format'] && !o['log-pattern'] && input.path !== undefined
+      ? looksLikeHar(readHead(input.path))
+      : false;
   }
 
   async analyze(input: InputFile, kind: 'any' | 'access' | 'events' | 'har'): Promise<Analysis> {

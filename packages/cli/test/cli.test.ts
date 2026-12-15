@@ -262,6 +262,14 @@ describe('errors and har', () => {
     expect(result.stdout).not.toContain('SyntheticSessionValue');
   });
 
+  it('recognises a HAR file saved under another extension', async () => {
+    const copy = join(scratch, 'checkout-recording.json');
+    writeFileSync(copy, readFileSync(fixture('har/shop.har')));
+    const result = await run(['logs', copy, '-f', 'json']);
+    expect(result.code).toBe(EXIT.ok);
+    expect(JSON.parse(result.stdout).kind).toBe('har');
+  });
+
   it('rejects JSON that is not a HAR', async () => {
     expect((await run(['har', fixture('har/not-a-har.json')])).code).toBe(EXIT.input);
   });

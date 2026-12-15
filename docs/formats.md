@@ -8,6 +8,8 @@ The first 200 non-blank lines are tried against every format. A format wins when
 
 You can name the format yourself (`--input-format combined`, or the _Format_ menu in the browser). A chosen format must still parse at least 10% of the sample, so a wrong choice fails quickly instead of producing an empty analysis.
 
+HAR files are recognised by the `.har` extension or, under any other name, by their first bytes: a JSON document that opens with a `log` object. `--input-format har` forces it.
+
 Every result records which format was used, whether it was detected or chosen, and how well it matched.
 
 ## Access logs

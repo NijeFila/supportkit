@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const fixture = (path: string) =>
@@ -72,6 +74,16 @@ test('works when the saved file is opened from disk', async ({ page }) => {
   );
   await page.locator('input[type=file]').setInputFiles(fixture('errors/nginx-error.log'));
   await expect(page.locator('.file-row .status-text')).toHaveText('Done');
+});
+
+test('recognises a HAR file saved as .json', async ({ page }) => {
+  const copy = join(mkdtempSync(join(tmpdir(), 'supportkit-e2e-')), 'recording.json');
+  writeFileSync(copy, readFileSync(fixture('har/shop.har')));
+  await page.goto('./');
+  await page.locator('input[type=file]').setInputFiles(copy);
+  await expect(page.locator('.file-row .status-text')).toHaveText('Done');
+  await page.getByRole('link', { name: /Network/ }).click();
+  await expect(page.locator('.finding-title', { hasText: 'Redirect chain' })).toBeVisible();
 });
 
 test('explains files it cannot read', async ({ page }) => {

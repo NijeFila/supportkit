@@ -1,4 +1,12 @@
-import { createReadStream, existsSync, realpathSync, statSync } from 'node:fs';
+import {
+  closeSync,
+  createReadStream,
+  existsSync,
+  openSync,
+  readSync,
+  realpathSync,
+  statSync,
+} from 'node:fs';
 import { open, rename, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Readable } from 'node:stream';
@@ -43,6 +51,17 @@ export function resolveInputs(files: string[], stdin: NodeJS.ReadStream): InputF
       open: () => createReadStream(path, { highWaterMark: 256 * 1024 }),
     };
   });
+}
+
+/** The first bytes of a file as text, for recognising its kind without reading it all. */
+export function readHead(path: string, bytes = 512): string {
+  const buffer = Buffer.alloc(bytes);
+  const fd = openSync(path, 'r');
+  try {
+    return buffer.subarray(0, readSync(fd, buffer, 0, bytes, 0)).toString('utf8');
+  } finally {
+    closeSync(fd);
+  }
 }
 
 /** Device and inode identify a file whatever name, case or link reaches it. */
