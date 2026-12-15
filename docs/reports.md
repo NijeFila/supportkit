@@ -11,7 +11,7 @@ Sections:
 3. **Key numbers** for each input.
 4. **Findings,** most severe first, each with _observed_, _possible causes (not verified)_, _what to check_, evidence and references.
 5. **Hypotheses (not verified):** connections between inputs, currently error-log entries that fall inside a server-error burst of an access log. Only when both inputs carry comparable times.
-6. **Tables:** status codes, most requested paths, paths with server errors, crawlers, error groups, HAR requests.
+6. **Tables:** status codes, most requested paths, paths with server errors, crawlers, error groups, HAR requests. Each table records which input it describes (`input` in the JSON); with several inputs the file name is added to its title.
 7. **Limitations:** what the data could not show, and how the numbers should be read (requests are not visitors, crawler requests are not rankings, how bandwidth is counted, how old the crawler data is).
 8. **Redaction:** what was redacted and how many values. A notice at the very top already says that the report is redacted, not anonymous.
 

@@ -38,7 +38,7 @@ export function ReportView({ t, locale, items }: ViewProps & { items: Item[] }) 
   const [email, setEmail] = useState<RedactionOptions['email']>('remove');
   const [keepQuery, setKeepQuery] = useState('');
   const [samples, setSamples] = useState(false);
-  const [table, setTable] = useState('');
+  const [tableIndex, setTableIndex] = useState(0);
   const [scenario, setScenario] = useState<PromptScenario>('server-errors');
   const [assistant, setAssistant] = useState<Assistant>('generic');
   const [context, setContext] = useState('');
@@ -101,7 +101,12 @@ export function ReportView({ t, locale, items }: ViewProps & { items: Item[] }) 
   }
 
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
-  const tableId = table || report?.tables[0]?.id || '';
+  // Several inputs give several tables with the same id, so the choice is kept by position; a
+  // list that got shorter (a file was left out) falls back to the first table.
+  const csvTable = report?.tables[tableIndex] ?? report?.tables[0];
+  const csvName = csvTable
+    ? `supportkit-${csvTable.id}${(report?.inputs.length ?? 0) > 1 ? `-${(csvTable.input ?? 0) + 1}` : ''}-${stamp}.csv`
+    : '';
   const counts = report ? redactionCounts(report) : '';
 
   return (
@@ -262,11 +267,13 @@ export function ReportView({ t, locale, items }: ViewProps & { items: Item[] }) 
                       <span class="sr-only">{t.report.table}</span>
                       <select
                         name="report-7"
-                        value={tableId}
-                        onChange={(e) => setTable((e.currentTarget as HTMLSelectElement).value)}
+                        value={String(csvTable === report.tables[tableIndex] ? tableIndex : 0)}
+                        onChange={(e) =>
+                          setTableIndex(Number((e.currentTarget as HTMLSelectElement).value))
+                        }
                       >
-                        {report.tables.map((x) => (
-                          <option key={x.id} value={x.id}>
+                        {report.tables.map((x, i) => (
+                          <option key={i} value={String(i)}>
                             {x.title}
                           </option>
                         ))}
@@ -276,12 +283,10 @@ export function ReportView({ t, locale, items }: ViewProps & { items: Item[] }) 
                       type="button"
                       class="button"
                       onClick={() =>
+                        csvTable &&
                         download(
-                          `supportkit-${tableId}-${stamp}.csv`,
-                          renderCsv(
-                            report.tables.find((x) => x.id === tableId)!,
-                            { bom: true },
-                          ),
+                          csvName,
+                          renderCsv(csvTable, { bom: true }),
                           'text/csv;charset=utf-8',
                         )
                       }

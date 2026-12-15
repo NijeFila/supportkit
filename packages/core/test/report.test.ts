@@ -94,6 +94,29 @@ describe('buildReport with unusual inputs', () => {
     expect(withSamples.redaction.counts.ip).toBe((without.redaction.counts.ip ?? 0) + 1);
   });
 
+  it('says which input each table belongs to when there are several', async () => {
+    const one = await analyzeAccessLog(accessLog());
+    const two = await analyzeAccessLog(accessLog());
+    const report = buildReport(
+      [
+        { name: 'shop-access.log', analysis: one },
+        { name: '/home/alice/blog-access.log', analysis: two },
+      ],
+      { redactionKey: KEY },
+    );
+    const status = report.tables.filter((t) => t.id === 'status-codes');
+    expect(status.map((t) => t.input)).toEqual([0, 1]);
+    expect(status.map((t) => t.title)).toEqual([
+      'Status codes: shop-access.log',
+      'Status codes: blog-access.log',
+    ]);
+    const single = buildReport([{ name: 'shop-access.log', analysis: one }], { redactionKey: KEY });
+    expect(single.tables.find((t) => t.id === 'status-codes')).toMatchObject({
+      title: 'Status codes',
+      input: 0,
+    });
+  });
+
   it('labels tables and redaction counts in the report language', async () => {
     const har = await analyzeHar({
       log: {

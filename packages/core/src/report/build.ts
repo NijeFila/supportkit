@@ -78,6 +78,8 @@ export interface ReportInput {
 export interface ReportTable {
   id: string;
   title: string;
+  /** Index into `inputs` of the file the table describes. */
+  input?: number;
   columns: {
     key: string;
     label: string;
@@ -358,9 +360,11 @@ export function buildReport(sources: ReportSource[], options: ReportOptions = {}
   const metric = (id: string, value: number, display: string) =>
     metrics.push({ id, label: labels.metrics[id] ?? id, value, display });
   let range: { start: number; end: number; floating: boolean } | undefined;
+  const inputs = sources.map((s) => inputOf(s, r));
 
-  for (const source of sources) {
+  for (const [index, source] of sources.entries()) {
     const a = source.analysis;
+    const firstTable = tables.length;
     const floating = isFloating(a);
     const m = new Materializer(r, locale, floating, crawlerNames);
     const kind = a.kind === 'access' ? 'access' : a.kind === 'events' ? 'errors' : 'har';
@@ -575,6 +579,11 @@ export function buildReport(sources: ReportSource[], options: ReportOptions = {}
           ]),
       });
     }
+    // Several inputs produce tables of the same kind; the title says which file each one shows.
+    for (const table of tables.slice(firstTable)) {
+      table.input = index;
+      if (sources.length > 1) table.title += `: ${inputs[index]!.name ?? `#${index + 1}`}`;
+    }
   }
 
   // Correlation is only offered when both logs place events on the same clock.
@@ -631,7 +640,7 @@ export function buildReport(sources: ReportSource[], options: ReportOptions = {}
     generatedAt: (options.generatedAt ?? new Date()).toISOString(),
     locale,
     title: options.title ? r.text(options.title) : labels.report.title,
-    inputs: sources.map((s) => inputOf(s, r)),
+    inputs,
     ...(range
       ? {
           timeRange: {

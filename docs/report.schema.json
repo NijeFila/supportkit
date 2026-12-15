@@ -172,6 +172,11 @@
       "properties": {
         "id": { "type": "string" },
         "title": { "type": "string" },
+        "input": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Index into inputs of the file the table describes."
+        },
         "columns": {
           "type": "array",
           "items": {
