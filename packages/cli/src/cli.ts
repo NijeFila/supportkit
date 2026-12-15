@@ -371,8 +371,11 @@ async function analysisCommand(
       (analyses.some((a) => a.kind === 'har') ? 'failed-request' : 'server-errors');
     const assistant =
       oneOf(o.assistant, ['claude', 'codex', 'generic'] as const, 'assistant') ?? 'generic';
-    const report = buildReport(sources, reportOptions(o, locale));
+    // One key for both, so an address in --context matches its pseudonym in the data.
+    const redactionKey = crypto.getRandomValues(new Uint8Array(32));
+    const report = buildReport(sources, { ...reportOptions(o, locale), redactionKey });
     const prompt = buildPrompt(report, {
+      redactionKey,
       scenario,
       locale,
       assistant,

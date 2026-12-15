@@ -16,6 +16,11 @@ export interface PromptOptions {
   /** Characters of data to include at most. */
   maxDataChars?: number;
   redaction?: Partial<RedactionOptions>;
+  /**
+   * The key the report was redacted with, so an address in `context` gets the pseudonym it has
+   * in the data. Without it the context is redacted with a fresh random key.
+   */
+  redactionKey?: Uint8Array;
 }
 
 export interface Prompt {
@@ -99,7 +104,7 @@ export function buildPrompt(report: SupportReport, options: PromptOptions): Prom
   const assistant = options.assistant ?? 'generic';
   const t = PROMPT_TEXTS[locale];
   const scenario = t.scenarios[options.scenario];
-  const r = new Redactor(options.redaction);
+  const r = new Redactor(options.redaction, options.redactionKey);
   const maxChars = options.maxDataChars ?? 24_000;
 
   const findings = relevant(report, options.scenario);

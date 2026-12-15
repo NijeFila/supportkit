@@ -79,11 +79,12 @@ export function ReportView({ t, locale, items }: ViewProps & { items: Item[] }) 
             assistant,
             locale: reportLocale,
             redaction,
+            redactionKey: key,
             ...(context.trim() ? { context } : {}),
             ...(focus.trim() ? { focus } : {}),
           })
         : undefined,
-    [report, scenario, assistant, reportLocale, redaction, context, focus],
+    [report, scenario, assistant, reportLocale, redaction, key, context, focus],
   );
 
   if (!items.length) {
