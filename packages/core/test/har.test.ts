@@ -310,4 +310,17 @@ describe('analyzeHar', () => {
     expect(result.entries).toHaveLength(20);
     expect(result.coverage).toMatchObject({ entries: 50, entriesKept: 20 });
   });
+
+  it('reads recordings with hundreds of thousands of entries', async () => {
+    const base = Date.UTC(2024, 2, 5, 10);
+    const entries = Array.from({ length: 200_000 }, (_, i) => ({
+      startedDateTime: new Date(base + 200_000 - i).toISOString(),
+      time: 1,
+      request: { method: 'GET', url: `https://x.example/${i}` },
+      response: { status: 200, content: { size: 0 } },
+    }));
+    const result = await analyzeHar({ log: { version: '1.2', entries } });
+    expect(result.summary.requests).toBe(200_000);
+    expect(result.entries[0]!.startMs).toBe(0);
+  });
 });

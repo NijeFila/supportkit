@@ -383,10 +383,13 @@ export async function analyzeHar(
   }
   const rawEntries = log.entries as Json[];
   const rawPages = Array.isArray(log.pages) ? (log.pages as Json[]) : [];
-  const starts = rawEntries
-    .map((e) => Date.parse(str(e?.startedDateTime) ?? ''))
-    .filter(Number.isFinite);
-  const t0 = starts.length ? Math.min(...starts) : 0;
+  // A loop, not Math.min(...starts): spreading 100,000+ values overflows the call stack.
+  let t0 = Number.POSITIVE_INFINITY;
+  for (const e of rawEntries) {
+    const start = Date.parse(str(e?.startedDateTime) ?? '');
+    if (start < t0) t0 = start;
+  }
+  if (t0 === Number.POSITIVE_INFINITY) t0 = 0;
 
   const pages: HarPage[] = rawPages.map((p) => {
     const timings = (p.pageTimings ?? {}) as Json;
