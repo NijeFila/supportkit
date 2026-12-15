@@ -410,7 +410,8 @@ export function buildReport(sources: ReportSource[], options: ReportOptions = {}
           s.distinctClients.value,
           `${s.distinctClients.exact ? '' : '≈ '}${f.n(s.distinctClients.value)}`,
         );
-      metric('bytes', s.bytes.total, f.bytes(s.bytes.total));
+      // Without a size column the total is not zero but unknown.
+      if (s.bytes.responses > 0) metric('bytes', s.bytes.total, f.bytes(s.bytes.total));
       if (s.durations) {
         metric('p50', s.durations.p50, f.ms(s.durations.p50));
         metric('p95', s.durations.p95, f.ms(s.durations.p95));

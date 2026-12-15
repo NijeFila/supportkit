@@ -60,6 +60,21 @@ function errorLog(): string {
 }
 
 describe('buildReport with unusual inputs', () => {
+  it('leaves out the bytes metric when the log records no sizes', async () => {
+    const lines = Array.from(
+      { length: 30 },
+      (_, i) =>
+        `198.51.100.${i} [10/Mar/2026:10:00:${String(i).padStart(2, '0')} +0000] "GET / HTTP/1.1" 200`,
+    );
+    const analysis = await analyzeAccessLog(lines.join('\n'), {
+      format: 'custom',
+      pattern: '%h %t "%r" %>s',
+    });
+    const metrics = buildReport([{ analysis }]).metrics.map((m) => m.id);
+    expect(metrics).toContain('requests');
+    expect(metrics).not.toContain('bytes');
+  });
+
   it('redacts the example of trailing fields it quotes in the limitations', async () => {
     const lines = Array.from(
       { length: 30 },

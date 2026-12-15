@@ -118,13 +118,18 @@ function AccessResult({
           },
         ]
       : []),
-    {
-      key: 'bytes',
-      label: t.cols.bytes,
-      numeric: true,
-      value: (r: PathRow) => r.bytes,
-      render: (r: PathRow) => f.bytes(r.bytes),
-    },
+    // IIS logs no sizes by default; a column of zeros would read as empty responses.
+    ...(s.bytes.responses > 0
+      ? [
+          {
+            key: 'bytes',
+            label: t.cols.bytes,
+            numeric: true,
+            value: (r: PathRow) => r.bytes,
+            render: (r: PathRow) => f.bytes(r.bytes),
+          },
+        ]
+      : []),
   ];
   const labels = t.cols;
 
