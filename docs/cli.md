@@ -17,7 +17,7 @@ Node.js 22 or later. The tool reads files and standard input, writes to standard
 | `har <file>`        | Analyses a HAR file.                                                                                                                                                  |
 | `report <file …>`   | Builds one redacted report from any mix of access logs, error logs and HAR files. Markdown by default.                                                                |
 | `prompt <file …>`   | Builds the redacted report and turns it into a prompt for an AI assistant.                                                                                            |
-| `sanitize <file>`   | Writes a redacted copy of a HAR file or log. Needs `--output` or redirected output.                                                                                   |
+| `sanitize <file>`   | Writes a redacted copy of a HAR file or log, line by line for logs, so memory does not grow with the file. Needs `--output` or redirected output.                     |
 | `formats`           | Lists the input formats.                                                                                                                                              |
 | `ranges`            | Shows which crawler IP-range data is in use. `ranges --update` downloads the operators' official files into a local cache.                                            |
 | `verify-dns <file>` | Checks crawler addresses from an access log with forward-confirmed reverse DNS. Sends DNS queries; needs `--yes`.                                                     |
@@ -51,16 +51,16 @@ Times in `--since`, `--until`, `--split` and `--window` are `2026-03-10T14:00`, 
 
 ## Output
 
-| Option                                | Meaning                                                                                                     |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `-f, --format <fmt>`                  | `text` (default for analysis commands), `json`, `markdown` (default for `report`), `html`, `csv`.           |
-| `-o, --output <file>`                 | Write to a file. Refuses to write over an input file, and over any existing file unless `--force` is given. |
-| `--lang <en\|sr>`                     | Language of reports and prompts.                                                                            |
-| `--top <n>`                           | Rows per table.                                                                                             |
-| `--table <id>`                        | Table for CSV: `status-codes`, `top-paths`, `error-paths`, `crawlers`, `error-groups`, `har-requests`.      |
-| `--bom`                               | Start CSV with a byte-order mark, which helps Excel read non-ASCII text.                                    |
-| `--fail-on <critical\|warning>`       | Exit with status 5 when a finding of that severity or higher exists. Useful in scripts and CI.              |
-| `--progress`, `--quiet`, `--no-color` | Progress on standard error (on by default in a terminal), no notes, no colour. `NO_COLOR` is honoured.      |
+| Option                                | Meaning                                                                                                                                                                                         |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-f, --format <fmt>`                  | `text` (default for analysis commands), `json`, `markdown` (default for `report`), `html`, `csv`.                                                                                               |
+| `-o, --output <file>`                 | Write to a file. Refuses to write over an input file (under any name or link that reaches it), and over any existing file unless `--force` is given. The file appears only when it is complete. |
+| `--lang <en\|sr>`                     | Language of reports and prompts.                                                                                                                                                                |
+| `--top <n>`                           | Rows per table.                                                                                                                                                                                 |
+| `--table <id>`                        | Table for CSV: `status-codes`, `top-paths`, `error-paths`, `crawlers`, `error-groups`, `har-requests`.                                                                                          |
+| `--bom`                               | Start CSV with a byte-order mark, which helps Excel read non-ASCII text.                                                                                                                        |
+| `--fail-on <critical\|warning>`       | Exit with status 5 when a finding of that severity or higher exists. Useful in scripts and CI.                                                                                                  |
+| `--progress`, `--quiet`, `--no-color` | Progress on standard error (on by default in a terminal), no notes, no colour. `NO_COLOR` is honoured.                                                                                          |
 
 `text` output is a local view: it shows client addresses as recorded, while secrets and query values are still removed. `json` from the analysis commands is the full analysis object (see [library.md](library.md)); `json` from `report` is the redacted [report schema](report.schema.json).
 

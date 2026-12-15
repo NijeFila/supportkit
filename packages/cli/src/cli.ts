@@ -54,7 +54,7 @@ import {
   type Options,
 } from './args.js';
 import { verifyByDns, type DnsCandidate } from './dns.js';
-import { resolveInputs, writeOutput, type InputFile } from './io.js';
+import { openOutput, resolveInputs, writeOutput, type InputFile, type Output } from './io.js';
 import { loadRanges, updateRanges } from './ranges.js';
 import { COLOR, PLAIN, printable, renderTable, renderText, type Style } from './render-text.js';
 
@@ -112,14 +112,17 @@ export function parseUserTime(text: string, timezone: string | undefined, name: 
     throw new UsageError(
       `--${name}: cannot read "${text}". Use 2024-03-05T10:00 or 2024-03-05 10:00:00+01:00.`,
     );
-  const wall = Date.UTC(
-    Number(m[1]),
-    Number(m[2]) - 1,
-    Number(m[3]),
-    Number(m[4] ?? 0),
-    Number(m[5] ?? 0),
-    Number(m[6] ?? 0),
-  );
+  const [year, month, day, hour, minute, second] = [1, 2, 3, 4, 5, 6].map((i) => Number(m[i] ?? 0));
+  const wall = Date.UTC(year!, month! - 1, day!, hour!, minute!, second!);
+  // Date.UTC rolls 31 February over into March; a filter on the wrong day would be silent.
+  if (
+    new Date(wall).getUTCDate() !== day ||
+    month! > 12 ||
+    hour! > 23 ||
+    minute! > 59 ||
+    second! > 59
+  )
+    throw new UsageError(`--${name}: "${text}" is not a date and time that exists.`);
   if (m[7]) {
     const offset =
       m[7].toUpperCase() === 'Z'
@@ -463,16 +466,16 @@ function crawlerDetails(analyses: Analysis[], session: Session): string {
   return out.join('\n');
 }
 
-async function sanitizeCommand(
-  session: Session,
-  inputs: InputFile[],
-): Promise<string | Uint8Array> {
-  if (inputs.length !== 1) throw new UsageError('sanitize takes exactly one input file.');
-  const input = inputs[0]!;
+const REMOVED_LINE = '[line removed: longer than the line-length limit]';
+
+async function sanitizeCommand(session: Session, input: InputFile, out: Output): Promise<void> {
   const o = session.options;
   const redaction = reportOptions(o, session.locale).redaction!;
   const redactor = new Redactor(redaction);
-  const sample: string[] = [];
+  const done = () =>
+    session.note(
+      `Redacted: ${JSON.stringify(redactor.counts())}. Review the file before sharing; automated redaction cannot guarantee completeness.`,
+    );
   if (session.isHar(input)) {
     const { readText } = await import('@nijefila/supportkit-core');
     const text = await readText(
@@ -494,48 +497,46 @@ async function sanitizeCommand(
         'invalid-har',
         'The file is JSON but not a HAR: it has no log.entries list.',
       );
-    const out = sanitizeHar(parsed, redactor, { keepBodies: Boolean(o['keep-bodies']) });
-    session.note(
-      `Redacted: ${JSON.stringify(redactor.counts())}. Review the file before sharing; automated redaction cannot guarantee completeness.`,
-    );
-    return `${JSON.stringify(out, null, 2)}\n`;
+    const sanitized = sanitizeHar(parsed, redactor, { keepBodies: Boolean(o['keep-bodies']) });
+    await out.write(`${JSON.stringify(sanitized, null, 2)}\n`);
+    done();
+    return;
   }
-  // Logs are rewritten line by line; only the CLF user field needs to know the format.
+  // Logs are rewritten line by line and written as they go, so memory does not grow with the
+  // file. Only the CLF user field needs to know the format, which the first lines decide.
   const reader = new LineReader(input.open(), {
     ...(session.io.signal ? { signal: session.io.signal } : {}),
     ...(limits(o) ? { limits: limits(o)! } : {}),
   });
-  const lines: string[] = [];
+  const sample: string[] = [];
+  let pending: (string | null)[] | undefined = [];
   let userField: RegExp | undefined;
-  let detected = false;
+  const redact = (line: string | null) =>
+    line === null ? REMOVED_LINE : redactLine(line, redactor, userField);
+  const write = async (lines: string[]) => {
+    if (lines.length) await out.write(`${lines.join('\n')}\n`);
+  };
   for await (const batch of reader.batches()) {
+    const ready: string[] = [];
     for (const line of batch.lines) {
-      if (line === null) {
-        lines.push('[line removed: longer than the line-length limit]');
+      if (!pending) {
+        ready.push(redact(line));
         continue;
       }
-      if (!detected) {
-        sample.push(line);
-        if (sample.length < 50) {
-          lines.push(line);
-          continue;
-        }
-        userField = clfUserField(sample);
-        detected = true;
-        for (let i = 0; i < lines.length; i++)
-          lines[i] = redactLine(lines[i]!, redactor, userField);
-      }
-      lines.push(redactLine(line, redactor, userField));
+      pending.push(line);
+      if (line !== null) sample.push(line);
+      if (sample.length < 50) continue;
+      userField = clfUserField(sample);
+      ready.push(...pending.map(redact));
+      pending = undefined;
     }
+    await write(ready);
   }
-  if (!detected) {
+  if (pending) {
     userField = clfUserField(sample);
-    for (let i = 0; i < lines.length; i++) lines[i] = redactLine(lines[i]!, redactor, userField);
+    await write(pending.map(redact));
   }
-  session.note(
-    `Redacted: ${JSON.stringify(redactor.counts())}. Review the file before sharing; automated redaction cannot guarantee completeness.`,
-  );
-  return lines.length ? `${lines.join('\n')}\n` : '';
+  done();
 }
 
 function clfUserField(sample: string[]): RegExp | undefined {
@@ -709,12 +710,19 @@ export async function main(argv: string[], io: Io): Promise<number> {
     }
     const inputs = resolveInputs(files, io.stdin);
     if (command === 'sanitize') {
-      const text = await sanitizeCommand(session, inputs);
+      if (inputs.length !== 1) throw new UsageError('sanitize takes exactly one input file.');
       if (!options.output && io.stdout.isTTY)
         throw new UsageError(
           'sanitize writes a full copy of the input; give --output <file> (or redirect standard output).',
         );
-      await writeOutput(text, options.output, inputs, Boolean(options.force), io.stdout);
+      const out = await openOutput(options.output, inputs, Boolean(options.force), io.stdout);
+      try {
+        await sanitizeCommand(session, inputs[0]!, out);
+        await out.finish();
+      } catch (error) {
+        await out.abort();
+        throw error;
+      }
       return EXIT.ok;
     }
     if (command === 'verify-dns') {

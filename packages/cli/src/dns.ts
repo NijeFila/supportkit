@@ -26,6 +26,17 @@ const systemResolver: Resolver = {
   lookup: (host) => dns.lookup(host, { all: true, verbatim: true }),
 };
 
+/** The address alone, as resolvers accept it: logs may add a port, brackets or a zone. */
+function bareAddress(address: string): string {
+  const ip = parseIp(address);
+  if (!ip) return address;
+  if (ip.version === 4) return [24, 16, 8, 0].map((shift) => (ip.value >>> shift) & 255).join('.');
+  const groups: string[] = [];
+  for (let shift = 112n; shift >= 0n; shift -= 16n)
+    groups.push(((ip.value >> shift) & 0xffffn).toString(16));
+  return groups.join(':');
+}
+
 function sameAddress(a: string, b: string): boolean {
   const x = parseIp(a);
   const y = parseIp(b);
@@ -71,12 +82,13 @@ export async function verifyByDns(
     while (next < candidates.length && !options.signal?.aborted) {
       const candidate = candidates[next++]!;
       try {
-        const hostnames = await withTimeout(resolver.reverse(candidate.ip), timeout).catch(
-          (error: NodeJS.ErrnoException) => {
-            if (error.code === 'ENOTFOUND' || error.code === 'ENODATA') return [] as string[];
-            throw error;
-          },
-        );
+        const hostnames = await withTimeout(
+          resolver.reverse(bareAddress(candidate.ip)),
+          timeout,
+        ).catch((error: NodeJS.ErrnoException) => {
+          if (error.code === 'ENOTFOUND' || error.code === 'ENODATA') return [] as string[];
+          throw error;
+        });
         const host = hostnames
           .map((h) => h.replace(/\.$/, '').toLowerCase())
           .find((h) => candidate.suffixes.some((s) => h === s || h.endsWith(`.${s}`)));

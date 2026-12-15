@@ -104,7 +104,9 @@ export function renderText(
   for (const [i, input] of report.inputs.entries()) {
     const analysis = analyses[i]!;
     const how = input.detected ? labels.report.detected : labels.report.chosen;
-    out.push(`${input.name ? `${printable(input.name)}: ` : ''}${input.formatLabel} (${how})`);
+    out.push(
+      `${input.name ? `${printable(input.name)}: ` : ''}${printable(input.formatLabel)} (${how})`,
+    );
     if (analysis.kind !== 'har') {
       const c = analysis.coverage;
       const zone =
@@ -147,7 +149,7 @@ export function renderText(
       );
     }
     if (finding.checks.length)
-      out.push(style.dim(`  ${labels.report.checks}: ${finding.checks[0]}`));
+      out.push(style.dim(`  ${labels.report.checks}: ${printable(finding.checks[0]!)}`));
   }
   out.push('');
   for (const hypothesis of report.hypotheses) {
@@ -159,7 +161,7 @@ export function renderText(
   for (const table of report.tables) out.push(...renderTable(table, locale, style, columns));
   if (report.limitations.length) {
     out.push(style.bold(labels.report.limitations));
-    for (const text of report.limitations) out.push(style.dim(`  - ${text}`));
+    for (const text of report.limitations) out.push(style.dim(`  - ${printable(text)}`));
     out.push('');
   }
   return `${out.join('\n')}\n`;

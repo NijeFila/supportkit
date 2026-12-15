@@ -1,4 +1,11 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  linkSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough, Readable } from 'node:stream';
@@ -27,8 +34,12 @@ function sink(isTTY = false) {
   return { stream, text: () => text };
 }
 
-async function run(args: string[], stdin?: string): Promise<Run> {
-  const out = sink();
+async function run(
+  args: string[],
+  stdin?: string,
+  options: { terminal?: boolean } = {},
+): Promise<Run> {
+  const out = sink(options.terminal);
   const err = sink();
   const input = Readable.from(stdin === undefined ? [] : [Buffer.from(stdin)]) as Readable & {
     isTTY?: boolean;
@@ -209,6 +220,18 @@ describe('logs', () => {
     expect(printable('evil\u001b[2J\u001b]0;title\u0007agent')).not.toMatch(/\u001b|\u0007/);
     expect(printable('a‮b')).toBe('a�b');
   });
+
+  it('keeps control sequences out of the limitations it prints', async () => {
+    const lines = Array.from(
+      { length: 30 },
+      (_, i) =>
+        `192.0.2.${i + 1} - - [05/Mar/2024:10:00:${String(i).padStart(2, '0')} +0000] "GET / HTTP/1.1" 200 1 "-" "curl/8" x\u001b]0;pwned\u0007`,
+    );
+    const result = await run(['logs', '-'], lines.join('\n'));
+    expect(result.code).toBe(EXIT.ok);
+    expect(result.stdout).toMatch(/extra trailing fields/);
+    expect(result.stdout).not.toMatch(/\u001b|\u0007/);
+  });
 });
 
 describe('errors and har', () => {
@@ -320,6 +343,41 @@ describe('report, prompt and sanitize', () => {
     expect(readFileSync(copy, 'utf8')).toBe(before);
   });
 
+  it('never overwrites the input under another name for the same file', async () => {
+    const copy = join(scratch, 'original.log');
+    const alias = join(scratch, 'alias.log');
+    writeFileSync(copy, readFileSync(fixture('privacy/secrets-access.log')));
+    linkSync(copy, alias);
+    const before = readFileSync(copy, 'utf8');
+    const result = await run(['sanitize', copy, '-o', alias, '--force']);
+    expect(result.code).toBe(EXIT.usage);
+    expect(result.stderr).toMatch(/one of the input files/);
+    expect(readFileSync(copy, 'utf8')).toBe(before);
+  });
+
+  it('asks for --output before reading when sanitize would write to a terminal', async () => {
+    const zip = join(scratch, 'archive.zip');
+    writeFileSync(zip, Buffer.from([0x50, 0x4b, 0x03, 0x04, 0, 0, 0, 0]));
+    const result = await run(['sanitize', zip], undefined, { terminal: true });
+    expect(result.code).toBe(EXIT.usage);
+    expect(result.stderr).toMatch(/--output/);
+  });
+
+  it('leaves no partial file behind when sanitize fails', async () => {
+    const dir = mkdtempSync(join(scratch, 'partial-'));
+    const target = join(dir, 'clean.log');
+    const result = await run([
+      'sanitize',
+      fixture('access/combined.log.gz'),
+      '-o',
+      target,
+      '--max-decompressed',
+      '64KB',
+    ]);
+    expect(result.code).not.toBe(EXIT.ok);
+    expect(readdirSync(dir)).toEqual([]);
+  });
+
   it('does not replace an existing file without --force', async () => {
     const target = join(scratch, 'exists.log');
     writeFileSync(target, 'keep me');
@@ -388,10 +446,12 @@ describe('crawler ranges and DNS', () => {
       ip,
       suffixes: ['googlebot.com', 'google.com'],
     }));
+    candidates.push({ ...candidates[0]!, ip: '192.0.2.1:51234' });
     const results = await verifyByDns(candidates, { resolver });
     const byIp = Object.fromEntries(results.map((r) => [r.ip, r.verdict]));
     expect(byIp).toEqual({
       '192.0.2.1': 'verified',
+      '192.0.2.1:51234': 'verified',
       '192.0.2.2': 'failed',
       '192.0.2.3': 'failed',
       '192.0.2.4': 'no-ptr',
@@ -436,5 +496,7 @@ describe('parseUserTime', () => {
     );
     expect(parseUserTime('2024-03-05', undefined, 'since')).toBe(Date.UTC(2024, 2, 5));
     expect(() => parseUserTime('yesterday', undefined, 'since')).toThrow(/cannot read/);
+    expect(() => parseUserTime('2024-02-31T10:00', undefined, 'since')).toThrow(/not a date/);
+    expect(() => parseUserTime('2024-03-05T24:30', undefined, 'until')).toThrow(/not a date/);
   });
 });
