@@ -525,11 +525,14 @@ export async function analyzeHar(
 }
 
 /**
- * True when a document starts the way HAR files do, with a "log" object. Files are often saved
- * as .json; Docker's json-file logs also start with "log", but with a string value.
+ * True when a document starts the way HAR files do: a "log" object whose first key is one the
+ * HAR format defines. Files are often saved as .json. Docker's json-file logs also start with
+ * "log", but with a string value; Elastic Common Schema logs nest "level" and "logger" in it.
  */
 export function looksLikeHar(head: string): boolean {
-  return /^\uFEFF?\s*\{\s*"log"\s*:\s*\{/.test(head);
+  return /^\uFEFF?\s*\{\s*"log"\s*:\s*\{\s*"(?:version|creator|browser|pages|entries|comment)"/.test(
+    head,
+  );
 }
 
 function isHarObject(value: unknown): value is { log: unknown } {

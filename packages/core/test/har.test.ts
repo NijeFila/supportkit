@@ -233,6 +233,9 @@ describe('looksLikeHar', () => {
       looksLikeHar('{"log":"GET / 200\\n","stream":"stdout","time":"2024-03-05T10:00:00Z"}'),
     ).toBe(false);
     expect(looksLikeHar('{"level":30,"time":1709632800000,"msg":"request completed"}')).toBe(false);
+    // Elastic Common Schema nests log.level and log.logger in a "log" object.
+    expect(looksLikeHar('{"log":{"level":"error","logger":"app"},"message":"x"}')).toBe(false);
+    expect(looksLikeHar('{ "log": { "creator": { "name": "Firefox" }, "version": "1.2"')).toBe(true);
     expect(looksLikeHar('192.0.2.1 - - [05/Mar/2024:10:00:00 +0000] "GET / HTTP/1.1" 200 1')).toBe(
       false,
     );

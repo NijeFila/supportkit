@@ -62,7 +62,12 @@ self.onmessage = async (event: MessageEvent<ToWorker>) => {
   };
   try {
     let analysis: Analysis;
-    if (options.kind === 'har' || /\.har(\.gz)?$/i.test(name) || (await harContent(source))) {
+    const har =
+      options.kind === 'har' ||
+      /\.har(\.gz)?$/i.test(name) ||
+      // A format the person chose wins over what the first bytes suggest, as in the CLI.
+      (!options.format && (await harContent(source)));
+    if (har) {
       analysis = await analyzeHar(bytes, common);
     } else {
       ranges ??= bundledRanges();
