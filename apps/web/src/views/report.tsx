@@ -30,6 +30,24 @@ function download(name: string, text: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const serials = new WeakMap<object, number>();
+let nextSerial = 0;
+
+/**
+ * Identifies the chosen files and the result each one has. A file analysed again keeps its id
+ * and stays on the page while the job runs, so the ids alone would keep the old report.
+ */
+export function resultsKey(chosen: readonly { id: string; analysis?: object }[]): string {
+  return chosen
+    .map((i) => {
+      if (!i.analysis) return i.id;
+      let serial = serials.get(i.analysis);
+      if (serial === undefined) serials.set(i.analysis, (serial = ++nextSerial));
+      return `${i.id}:${serial}`;
+    })
+    .join();
+}
+
 export function ReportView({ t, locale, items }: ViewProps & { items: Item[] }) {
   const f = formatter(locale);
   const [included, setIncluded] = useState<Record<string, boolean>>({});
@@ -67,8 +85,8 @@ export function ReportView({ t, locale, items }: ViewProps & { items: Item[] }) 
             { locale: reportLocale, redaction, redactionKey: key, includeSamples: samples },
           )
         : undefined,
-    // Recompute only when the chosen files change, not on every new array of the same items.
-    [chosen.map((i) => i.id).join(), reportLocale, redaction, key, samples],
+    // Recompute when the chosen files or their results change, not on every new array of them.
+    [resultsKey(chosen), reportLocale, redaction, key, samples],
   );
   const markdown = useMemo(() => (report ? renderMarkdown(report) : ''), [report]);
   const prompt = useMemo(
