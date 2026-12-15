@@ -158,6 +158,23 @@ describe('analyzeErrorLog', () => {
     expect(ids).toContain('errors.spike');
   });
 
+  it('keeps bursts hours apart separate in a sparse month-long log', async () => {
+    const at = (day: number, time: string) =>
+      `[${String(day).padStart(2, '0')}-Mar-2026 ${time} UTC]`;
+    const lines: string[] = [];
+    for (let day = 1; day <= 30; day++)
+      lines.push(`${at(day, '03:00:00')} PHP Fatal error:  Job failed in /a.php on line 1`);
+    for (const time of ['14:00:00', '22:00:00'])
+      for (let i = 0; i < 30; i++)
+        lines.push(`${at(10, time)} PHP Fatal error:  Disk full in /b.php on line 2`);
+    lines.sort();
+    const result = await analyzeErrorLog(lines.join('\n'));
+    expect(result.incidents.map((i) => [new Date(i.from).toISOString(), i.count])).toEqual([
+      [expect.stringMatching(/^2026-03-10T1[34]:/), 30],
+      [expect.stringMatching(/^2026-03-10T2[12]:/), 30],
+    ]);
+  });
+
   it('lists groups that only appear in the later of two windows', async () => {
     const result = await analyzeErrorLog(text, {
       windows: [

@@ -29,12 +29,16 @@ export interface SeriesJSON<K extends string> {
 
 /**
  * Time series with a bounded number of buckets. It starts at one-minute resolution and doubles
- * up to coarser widths as the covered span grows, re-bucketing what it already has. Times are
- * whatever the records carry: instants for zoned logs, wall-clock values for floating ones.
+ * up to coarser widths as the covered span grows, re-bucketing what it already has. The limit
+ * applies to the span from first to last bucket, empty ones included, so the series can always
+ * be filled in densely. Times are whatever the records carry: instants for zoned logs,
+ * wall-clock values for floating ones.
  */
 export class TimeSeries<K extends string> {
   private width = BUCKET_WIDTHS[0]!;
   private buckets = new Map<number, Float64Array>();
+  private minKey = Number.POSITIVE_INFINITY;
+  private maxKey = Number.NEGATIVE_INFINITY;
 
   constructor(
     readonly fields: readonly K[],
@@ -58,22 +62,21 @@ export class TimeSeries<K extends string> {
     const key = Math.floor(ms / this.width);
     let row = this.buckets.get(key);
     if (!row) {
-      if (this.buckets.size >= this.maxBuckets) {
-        this.widen(ms);
+      const min = Math.min(this.minKey, key);
+      const max = Math.max(this.maxKey, key);
+      if (max - min + 1 > this.maxBuckets) {
+        this.widen((max - min + 1) * this.width);
         return this.row(ms);
       }
+      this.minKey = min;
+      this.maxKey = max;
       row = new Float64Array(this.fields.length);
       this.buckets.set(key, row);
     }
     return row;
   }
 
-  private widen(incoming: number): void {
-    const keys = [...this.buckets.keys()];
-    const incomingKey = Math.floor(incoming / this.width);
-    const min = Math.min(incomingKey, ...keys);
-    const max = Math.max(incomingKey, ...keys);
-    const spanMs = (max - min + 1) * this.width;
+  private widen(spanMs: number): void {
     let width = this.width;
     for (const candidate of BUCKET_WIDTHS) {
       if (candidate > width && spanMs / candidate <= this.maxBuckets) {
@@ -90,6 +93,8 @@ export class TimeSeries<K extends string> {
     const oldWidth = this.width;
     this.width = width;
     this.buckets = new Map();
+    this.minKey = Number.POSITIVE_INFINITY;
+    this.maxKey = Number.NEGATIVE_INFINITY;
     for (const [key, row] of old) {
       const target = this.row(key * oldWidth);
       for (let i = 0; i < row.length; i++) target[i]! += row[i]!;

@@ -29,7 +29,7 @@ ByteSource ─► LineReader ─► format detection ─► RecordAssembler ─�
 - `TopCounter`: counts per key with a fixed capacity; it holds up to twice that many keys, then drops the rarest back to the capacity and records how much any surviving count may be low.
 - `DistinctCounter`: exact up to 10,000 values, then HyperLogLog (precision 12, about 1.6% error).
 - `QuantileSketch`: DDSketch with 1% relative error, for response-time percentiles.
-- `TimeSeries`: starts at one-minute buckets and doubles the width as the covered span grows, so a timeline never has more than 1,500 buckets.
+- `TimeSeries`: starts at one-minute buckets and widens them as the covered span grows, so a timeline never spans more than 1,500 buckets, empty ones included, and can always be drawn and searched for bursts with its gaps filled in.
 
 **Findings** are rules over those aggregates. They produce ids, severities, parameters and evidence, no prose. Wording comes from message catalogues (`i18n/en.ts`, `i18n/sr.ts`) at render time, so a finding reads the same in the CLI, the browser and a report, in either language.
 

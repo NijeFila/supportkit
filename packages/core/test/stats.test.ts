@@ -125,6 +125,18 @@ describe('TimeSeries', () => {
     expect(out.buckets.find((b) => b.values.errors === 1)?.start).toBe(start + 600 * 60_000);
   });
 
+  it('widens for the time span even when few buckets are filled', () => {
+    // 200 entries over 30 days: sparse, but the gaps still have to fit into the limit.
+    const series = new TimeSeries(['count'], 1500);
+    const start = Date.UTC(2026, 2, 1);
+    for (let i = 0; i < 200; i++) series.increment(start + i * 3.6 * 3_600_000, 0);
+    const out = series.toJSON();
+    const slots = (out.buckets.at(-1)!.start - out.buckets[0]!.start) / out.bucketMs + 1;
+    expect(slots).toBeLessThanOrEqual(1500);
+    expect(series.dense()).toHaveLength(slots);
+    expect(out.buckets.reduce((sum, b) => sum + b.values.count, 0)).toBe(200);
+  });
+
   it('fills gaps with zeros when exported densely', () => {
     const series = new TimeSeries(['requests'], 100);
     series.add(0, { requests: 1 });
