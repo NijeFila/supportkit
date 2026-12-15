@@ -300,7 +300,8 @@ export class AccessAggregator {
       if (value.timed) {
         row.durationMean = Math.round((value.durSum / value.timed) * 1000) / 1000;
         row.durationMax = value.durMax;
-        row.durationP95 = Math.round(value.hist!.quantile(0.95)!);
+        // The histogram answers with its bucket's midpoint, which can lie above every value seen.
+        row.durationP95 = Math.min(Math.round(value.hist!.quantile(0.95)!), value.durMax);
       }
       return row;
     });

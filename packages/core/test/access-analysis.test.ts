@@ -180,6 +180,14 @@ describe('analyzeAccessLog', () => {
     expect(comparison.newErrorPaths[0]).toMatchObject({ key: '/checkout', b: 150 });
   });
 
+  it('never reports a path percentile above the slowest request on that path', async () => {
+    const log = Array.from({ length: 10 }, (_, i) => line({ minute: i, path: '/fast', rt: 0.025 }));
+    const result = await analyzeAccessLog(log.join('\n'));
+    const row = result.summary.paths.find((p) => p.key === '/fast')!;
+    expect(row.durationMax).toBe(25);
+    expect(row.durationP95).toBeLessThanOrEqual(row.durationMax!);
+  });
+
   it('does not report durations when the log has none', async () => {
     const result = await analyzeAccessLog(line({}) + '\n' + line({ minute: 1 }));
     expect(result.summary.durations).toBeUndefined();
