@@ -21,8 +21,25 @@ import { ReportView } from './views/report';
 
 type Theme = 'system' | 'light' | 'dark';
 
+/** Settings only: a browser that blocks site storage must still get a working page. */
+function stored(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function store(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Not kept between visits; nothing else depends on it.
+  }
+}
+
 function initialLocale(): Locale {
-  const saved = localStorage.getItem('supportkit.locale');
+  const saved = stored('supportkit.locale');
   if (saved === 'en' || saved === 'sr') return saved;
   return navigator.languages.some((l) => /^(sr|hr|bs|sh|cnr)\b/i.test(l)) ? 'sr' : 'en';
 }
@@ -39,7 +56,7 @@ export function localReport(analysis: Analysis, locale: Locale): SupportReport {
 export function App() {
   const [locale, setLocale] = useState<Locale>(initialLocale);
   const [theme, setTheme] = useState<Theme>(
-    () => (localStorage.getItem('supportkit.theme') as Theme) ?? 'system',
+    () => (stored('supportkit.theme') as Theme | null) ?? 'system',
   );
   const [route, setRoute] = useState<Route>(() => routeFromHash(location.hash));
   const [items, setItems] = useState<Item[]>([]);
@@ -52,13 +69,13 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.lang = locale === 'sr' ? 'sr-Latn' : 'en';
-    localStorage.setItem('supportkit.locale', locale);
+    store('supportkit.locale', locale);
   }, [locale]);
 
   useEffect(() => {
     if (theme === 'system') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.dataset.theme = theme;
-    localStorage.setItem('supportkit.theme', theme);
+    store('supportkit.theme', theme);
   }, [theme]);
 
   useEffect(() => {
@@ -155,7 +172,9 @@ export function App() {
     if (item?.jobId !== undefined) client.cancel(item.jobId);
   };
 
-  const done = items.filter((i) => i.status === 'done' && i.analysis);
+  // While a file is analysed again (new filters, format or zone), its views keep the previous
+  // result and say they are updating, instead of disappearing until the new one arrives.
+  const done = items.filter((i) => i.analysis && (i.status === 'done' || i.status === 'running'));
   const byKind = (kind: 'access' | 'events' | 'har') =>
     done.filter((i) => i.analysis!.kind === kind);
   const counts: Record<Route, number> = {

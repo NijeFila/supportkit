@@ -54,6 +54,12 @@ const en = {
     took: (ms: string) => `in ${ms}`,
     limitHit: (limit: string) =>
       `Stopped at a safety limit (${limit}). The CLI can raise limits for very large files.`,
+    limitNames: {
+      maxInputBytes: 'input size',
+      maxDecompressedBytes: 'size after decompression',
+      maxCompressionRatio: 'compression ratio, a possible decompression bomb',
+      maxHarBytes: 'HAR file size',
+    } as Record<string, string>,
     constrained:
       'This device has little memory, so smaller limits are used for tables and HAR files.',
     empty: 'Nothing opened yet.',
@@ -73,6 +79,8 @@ const en = {
     coverage: 'What was read',
     limitations: 'Limitations',
     showTable: 'Show values as a table',
+    updating: 'Updating…',
+    peak: 'Highest',
     localView:
       'Local view: addresses and paths are shown as recorded. Use Report and prompt for a redacted copy.',
   },
@@ -80,6 +88,8 @@ const en = {
     filters: 'Filters',
     status: 'Status',
     statusHint: '5xx, 404, 400-499',
+    statusInvalid:
+      'Use status codes such as 404, classes such as 5xx or ranges such as 400-499, separated by commas or spaces.',
     path: 'Path',
     pathHint: '/api/ or /api/*/orders',
     client: 'Client type',
@@ -116,6 +126,7 @@ const en = {
   },
   errors: {
     chart: 'Error log entries',
+    burst: 'Burst of errors',
     errors: 'Errors and fatal',
     warnings: 'Warnings',
     groups: 'Error groups',
@@ -291,6 +302,12 @@ const sr: Strings = {
     took: (ms: string) => `za ${ms}`,
     limitHit: (limit: string) =>
       `Zaustavljeno na bezbednosnom ograničenju (${limit}). CLI može da poveća ograničenja za velike fajlove.`,
+    limitNames: {
+      maxInputBytes: 'veličina ulaza',
+      maxDecompressedBytes: 'veličina posle raspakivanja',
+      maxCompressionRatio: 'odnos kompresije, moguća dekompresiona bomba',
+      maxHarBytes: 'veličina HAR fajla',
+    },
     constrained:
       'Ovaj uređaj ima malo memorije, pa se za tabele i HAR fajlove koriste manja ograničenja.',
     empty: 'Još ništa nije otvoreno.',
@@ -311,6 +328,8 @@ const sr: Strings = {
     coverage: 'Šta je pročitano',
     limitations: 'Ograničenja',
     showTable: 'Prikaži vrednosti kao tabelu',
+    updating: 'Ažuriranje…',
+    peak: 'Najviše',
     localView:
       'Lokalni prikaz: adrese i putanje su prikazane kako su zabeležene. Za redigovanu kopiju koristi Izveštaj i prompt.',
   },
@@ -318,6 +337,8 @@ const sr: Strings = {
     filters: 'Filteri',
     status: 'Status',
     statusHint: '5xx, 404, 400-499',
+    statusInvalid:
+      'Unesi kodove statusa kao 404, klase kao 5xx ili opsege kao 400-499, odvojene zarezima ili razmacima.',
     path: 'Putanja',
     pathHint: '/api/ ili /api/*/orders',
     client: 'Vrsta klijenta',
@@ -354,6 +375,7 @@ const sr: Strings = {
   },
   errors: {
     chart: 'Zapisi u logu grešaka',
+    burst: 'Nagli porast grešaka',
     errors: 'Greške i fatalne greške',
     warnings: 'Upozorenja',
     groups: 'Grupe grešaka',

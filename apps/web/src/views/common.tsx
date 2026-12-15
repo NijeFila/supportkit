@@ -61,6 +61,9 @@ export function ViewHeader({
         ) : (
           picker.current && <p class="file-name">{picker.current.name}</p>
         )}
+        <p class="muted small" role="status">
+          {picker.current?.status === 'running' ? t.view.updating : ''}
+        </p>
       </div>
       {children}
     </header>

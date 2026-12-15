@@ -19,6 +19,7 @@ export function DataTable<Row>({
   initialSort,
   limit = 50,
   moreLabel,
+  sortable = true,
 }: {
   caption: string;
   columns: Column<Row>[];
@@ -26,6 +27,8 @@ export function DataTable<Row>({
   initialSort?: string;
   limit?: number;
   moreLabel?: (n: number) => string;
+  /** Off for tables whose rows are different measures, where an order means nothing. */
+  sortable?: boolean;
 }) {
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | undefined>(
     initialSort ? { key: initialSort, dir: -1 } : undefined,
@@ -60,35 +63,47 @@ export function DataTable<Row>({
                   key={c.key}
                   scope="col"
                   class={c.numeric ? 'num' : undefined}
-                  aria-sort={active ? (sort!.dir === 1 ? 'ascending' : 'descending') : 'none'}
+                  aria-sort={
+                    !sortable
+                      ? undefined
+                      : active
+                        ? sort!.dir === 1
+                          ? 'ascending'
+                          : 'descending'
+                        : 'none'
+                  }
                 >
-                  <button
-                    type="button"
-                    class="sort"
-                    onClick={() =>
-                      setSort({ key: c.key, dir: active && sort!.dir === -1 ? 1 : -1 })
-                    }
-                  >
-                    {c.label}
-                    <svg
-                      class="sort-mark"
-                      viewBox="0 0 10 10"
-                      width="10"
-                      height="10"
-                      aria-hidden="true"
+                  {sortable ? (
+                    <button
+                      type="button"
+                      class="sort"
+                      onClick={() =>
+                        setSort({ key: c.key, dir: active && sort!.dir === -1 ? 1 : -1 })
+                      }
                     >
-                      {active && (
-                        <path
-                          d={sort!.dir === 1 ? 'M2 6.5 5 3.5 8 6.5' : 'M2 3.5 5 6.5 8 3.5'}
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="1.6"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        />
-                      )}
-                    </svg>
-                  </button>
+                      {c.label}
+                      <svg
+                        class="sort-mark"
+                        viewBox="0 0 10 10"
+                        width="10"
+                        height="10"
+                        aria-hidden="true"
+                      >
+                        {active && (
+                          <path
+                            d={sort!.dir === 1 ? 'M2 6.5 5 3.5 8 6.5' : 'M2 3.5 5 6.5 8 3.5'}
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.6"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          />
+                        )}
+                      </svg>
+                    </button>
+                  ) : (
+                    c.label
+                  )}
                 </th>
               );
             })}

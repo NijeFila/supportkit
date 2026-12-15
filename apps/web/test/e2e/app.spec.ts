@@ -103,6 +103,25 @@ test('filters requests and compares windows', async ({ page }) => {
   await expect(page.locator('.metrics dd').first()).toHaveText('58');
 });
 
+test('explains a status filter it cannot read and keeps the analysis', async ({ page }) => {
+  await open(page, ['access/combined.log']);
+  await page.getByRole('link', { name: /Server logs/ }).click();
+  const requests = page.locator('.metrics dd').first();
+  const total = await requests.textContent();
+  await page.getByText('Filters', { exact: true }).click();
+  const status = page.getByLabel('Status', { exact: true });
+  await status.fill('5xx, 6xx');
+  await page.getByRole('button', { name: 'Apply filters' }).click();
+  await expect(page.getByRole('alert')).toContainText('Use status codes such as 404');
+  await expect(status).toHaveAttribute('aria-invalid', 'true');
+  await expect(requests).toHaveText(total!);
+  // Spaces separate codes as well as commas do.
+  await status.fill('500 502 503 504');
+  await page.getByRole('button', { name: 'Apply filters' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(requests).toHaveText('58');
+});
+
 test('waterfall works with the keyboard', async ({ page }) => {
   await open(page, ['har/shop.har']);
   await page.getByRole('link', { name: /Network/ }).click();
@@ -118,6 +137,19 @@ test('waterfall works with the keyboard', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(rows.nth(2)).toBeFocused();
+});
+
+test('request details do not take focus from the URL filter', async ({ page }) => {
+  await open(page, ['har/shop.har']);
+  await page.getByRole('link', { name: /Network/ }).click();
+  await page.locator('.wf-body [role=row]').first().focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Request details' })).toBeVisible();
+  const filter = page.getByLabel('Filter by URL');
+  await filter.click();
+  await page.keyboard.type('shop');
+  await expect(filter).toHaveValue('shop');
+  await expect(filter).toBeFocused();
 });
 
 test('downloads a redacted report', async ({ page }) => {

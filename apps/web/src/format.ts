@@ -33,12 +33,16 @@ export function timeFormatter(locale: Locale, basis: TimeBasis | undefined) {
   };
 }
 
+/**
+ * A column width in the largest unit that divides it evenly: 13 merged 5-minute buckets are
+ * "65 min", never "1.0833333333333333 h".
+ */
 export function durationLabel(ms: number, locale: Locale): string {
-  const minutes = ms / 60_000;
-  if (minutes < 60) return locale === 'sr' ? `${minutes} min` : `${minutes} min`;
-  const hours = minutes / 60;
-  if (hours < 24) return locale === 'sr' ? `${hours} h` : `${hours} h`;
-  return locale === 'sr' ? `${hours / 24} d` : `${hours / 24} d`;
+  const n = (value: number) => new Intl.NumberFormat(INTL_LOCALE[locale]).format(value);
+  const minutes = Math.round(ms / 60_000);
+  if (minutes % 1440 === 0) return `${n(minutes / 1440)} d`;
+  if (minutes % 60 === 0) return `${n(minutes / 60)} h`;
+  return `${n(minutes)} min`;
 }
 
 /** `<input type="datetime-local">` value ↔ milliseconds on the log's clock (always read as UTC). */

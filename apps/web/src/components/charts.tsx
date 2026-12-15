@@ -100,6 +100,7 @@ export function TimeColumns({
   bands = [],
   height = 150,
   tableLabel,
+  peakLabel,
 }: {
   title: string;
   /** Describes the column width, e.g. "per 5 min"; called with the width after merging. */
@@ -114,6 +115,8 @@ export function TimeColumns({
   bands?: Band[];
   height?: number;
   tableLabel: string;
+  /** Names the largest column in the chart's text description ("Highest"). */
+  peakLabel: string;
 }) {
   const f = formatter(locale);
   const [wrapRef, width] = useWidth<HTMLDivElement>();
@@ -146,7 +149,7 @@ export function TimeColumns({
   const peak = totals.length ? totals.indexOf(Math.max(...totals)) : -1;
   const summary =
     groups.length && peak >= 0
-      ? `${title}${subtitle ? `, ${subtitle}` : ''}: ${time.full(first)} – ${time.full(last)}. Max ${f.n(totals[peak]!)} (${time.full(groups[peak]!.start)}).`
+      ? `${title}${subtitle ? `, ${subtitle}` : ''}: ${time.full(first)} – ${time.full(last)}. ${peakLabel} ${f.n(totals[peak]!)} (${time.full(groups[peak]!.start)}).`
       : title;
 
   const move = (index: number) => {
@@ -233,7 +236,8 @@ export function TimeColumns({
                   y2={y(v)}
                 />
                 <text class="tick" x={PAD.left - 8} y={y(v) + 4} text-anchor="end">
-                  {f.n(v)}
+                  {/* Half of a small maximum is a fraction (1.5 of 3); rounding it mislabels the line. */}
+                  {Number.isInteger(v) ? f.n(v) : f.n(v, 1)}
                 </text>
               </g>
             ))}

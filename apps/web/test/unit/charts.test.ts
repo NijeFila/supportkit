@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupBuckets } from '../../src/components/charts';
-import { fromInputValue, toInputValue } from '../../src/format';
+import { durationLabel, fromInputValue, toInputValue } from '../../src/format';
 
 describe('groupBuckets', () => {
   const starts = Array.from({ length: 10 }, (_, i) => i * 60_000);
@@ -26,5 +26,15 @@ describe('datetime-local values', () => {
     expect(fromInputValue('2026-03-10T14:00')).toBe(Date.UTC(2026, 2, 10, 14));
     expect(toInputValue(Date.UTC(2026, 2, 10, 14))).toBe('2026-03-10T14:00');
     expect(fromInputValue('')).toBeUndefined();
+  });
+});
+
+describe('durationLabel', () => {
+  it('names a column width in the largest unit that divides it', () => {
+    expect(durationLabel(5 * 60_000, 'en')).toBe('5 min');
+    expect(durationLabel(65 * 60_000, 'en')).toBe('65 min');
+    expect(durationLabel(3 * 3_600_000, 'en')).toBe('3 h');
+    expect(durationLabel(26 * 3_600_000, 'en')).toBe('26 h');
+    expect(durationLabel(7 * 86_400_000, 'sr')).toBe('7 d');
   });
 });

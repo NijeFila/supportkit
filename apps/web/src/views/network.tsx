@@ -333,12 +333,16 @@ function RequestDetails({
 }) {
   const f = formatter(locale);
   const ref = useRef<HTMLDivElement>(null);
+  // onClose is a new function on every render of the waterfall; reading it through a ref keeps
+  // these effects from running again, which pulled focus away from the filter field and rows.
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => ref.current?.focus(), [row]);
   useEffect(() => {
-    ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
   const p = phases(row);
   const facts: [string, string | undefined][] = [
     ['URL', row.url],

@@ -1,4 +1,5 @@
 import {
+  compileAccessFilter,
   densify,
   findSpikes,
   formatter,
@@ -159,6 +160,7 @@ function AccessResult({
             hover={hover}
             onHover={setHover}
             tableLabel={t.view.showTable}
+            peakLabel={t.view.peak}
           />
           <TimeColumns
             title={t.logs.errorsChart}
@@ -180,6 +182,7 @@ function AccessResult({
             onHover={setHover}
             height={120}
             tableLabel={t.view.showTable}
+            peakLabel={t.view.peak}
           />
         </div>
       )}
@@ -195,6 +198,7 @@ function AccessResult({
       {analysis.comparison && (
         <Section title={t.logs.split} id="compare-h">
           <DataTable
+            sortable={false}
             caption={`${analysis.comparison.labels[0]} / ${analysis.comparison.labels[1]}`}
             columns={[
               { key: 'm', label: '', value: (r: { m: string; a: string; b: string }) => r.m },
@@ -481,17 +485,23 @@ function Filters({
   const [until, setUntil] = useState(toInputValue(current.to));
   const splitAt = item.windows?.[1]?.from;
   const [split, setSplit] = useState(toInputValue(splitAt));
+  const [statusError, setStatusError] = useState(false);
   const floating = analysis.coverage.timeBasis.kind === 'floating';
   const active = Boolean(item.accessFilter || item.windows);
 
   const apply = (event: Event) => {
     event.preventDefault();
     const filter: AccessFilter = {};
-    const statuses = status
-      .split(',')
-      .map((x) => x.trim())
-      .filter(Boolean);
+    const statuses = status.split(/[\s,]+/).filter(Boolean);
     if (statuses.length) filter.status = statuses;
+    // An unreadable status would fail the whole analysis and hide the file; say so here instead.
+    try {
+      compileAccessFilter(filter);
+    } catch {
+      setStatusError(true);
+      return;
+    }
+    setStatusError(false);
     if (path.trim()) filter.path = path.trim();
     if (client) filter.clientType = [client as ClientType];
     const from = fromInputValue(since);
@@ -515,15 +525,25 @@ function Filters({
     <details class="filters" open={active}>
       <summary>{t.logs.filters}</summary>
       <form onSubmit={apply} class="filter-grid">
-        <label>
-          <span>{t.logs.status}</span>
-          <input
-            name="logs-1"
-            value={status}
-            placeholder={t.logs.statusHint}
-            onInput={(e) => setStatus((e.currentTarget as HTMLInputElement).value)}
-          />
-        </label>
+        {/* The message stays outside the label, so it describes the field rather than renaming it. */}
+        <div class="field">
+          <label>
+            <span>{t.logs.status}</span>
+            <input
+              name="logs-1"
+              value={status}
+              placeholder={t.logs.statusHint}
+              aria-invalid={statusError}
+              aria-describedby={statusError ? `status-error-${item.id}` : undefined}
+              onInput={(e) => setStatus((e.currentTarget as HTMLInputElement).value)}
+            />
+          </label>
+          {statusError && (
+            <small id={`status-error-${item.id}`} class="error-text" role="alert">
+              {t.logs.statusInvalid}
+            </small>
+          )}
+        </div>
         <label>
           <span>{t.logs.path}</span>
           <input

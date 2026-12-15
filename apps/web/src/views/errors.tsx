@@ -40,7 +40,7 @@ function ErrorResult({
   const [hover, setHover] = useFrameState<number | undefined>(undefined);
   const series = analysis.summary.timeline;
   const dense = useMemo(() => densify(series), [series]);
-  const bands = analysis.incidents.map((i) => ({ from: i.from, to: i.to, label: t.logs.burst }));
+  const bands = analysis.incidents.map((i) => ({ from: i.from, to: i.to, label: t.errors.burst }));
 
   return (
     <div class="view">
@@ -73,6 +73,7 @@ function ErrorResult({
           hover={hover}
           onHover={setHover}
           tableLabel={t.view.showTable}
+          peakLabel={t.view.peak}
         />
       )}
       <Section title={t.view.findings} id="findings-h">

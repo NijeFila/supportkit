@@ -373,8 +373,11 @@ export function ReportView({ t, locale, items }: ViewProps & { items: Item[] }) 
                   >
                     <Icon name="copy" /> {copied ? t.report.copied : t.report.copy}
                   </button>
-                  <span class="muted small" aria-live="polite">
+                  <span class="muted small">
                     {copied ? t.report.copied : t.report.chars(f.n(prompt.text.length))}
+                  </span>
+                  <span class="sr-only" role="status">
+                    {copied ? t.report.copied : ''}
                   </span>
                 </div>
                 <pre class="preview" tabIndex={0} aria-label={t.report.prompt}>

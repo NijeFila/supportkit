@@ -98,7 +98,7 @@ export function FilesView({
       <section class="section" aria-labelledby="opened-h">
         <h2 id="opened-h">{t.files.opened}</h2>
         {!items.length && <p class="muted">{t.files.empty}</p>}
-        <ul class="file-list" aria-live="polite">
+        <ul class="file-list">
           {items.map((item) => (
             <FileRow
               key={item.id}
@@ -154,7 +154,9 @@ function FileRow({
         <span class="muted small">{item.size !== undefined ? f.bytes(item.size) : ''}</span>
       </div>
       <div class="file-status">
-        <span class="status-text">{statusText}</span>
+        <span class="status-text" aria-live="polite">
+          {statusText}
+        </span>
         {item.status === 'running' && (
           <>
             {pct !== undefined ? (
@@ -186,7 +188,9 @@ function FileRow({
         {item.status === 'error' && item.error && (
           <span class="error-text" role="alert">
             {item.error.code === 'limit'
-              ? t.files.limitHit(item.error.limit ?? '')
+              ? t.files.limitHit(
+                  t.files.limitNames[item.error.limit ?? ''] ?? item.error.limit ?? '',
+                )
               : item.error.code === 'input'
                 ? `${t.errorsCodes.input} ${item.error.message}`
                 : `${t.errorsCodes.unexpected} ${item.error.message}`}
