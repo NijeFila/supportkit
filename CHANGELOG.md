@@ -2,6 +2,40 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/); the report JSON has its own `schemaVersion`.
 
+## 1.2.0 (2026-12-18)
+
+Closes gaps in redaction, most of them found by a new test that puts synthetic secrets into the layouts logs use. Large HAR files are analysed in linear time, cancelling an analysis works, and the saved browser app reads files in Safari.
+
+New:
+
+- Release files (`supportkit.html`, `supportkit.mjs` and the core tarball) carry a signed build provenance attestation. `gh attestation verify supportkit.mjs --repo NijeFila/supportkit` checks that a file was built from this repository by its release workflow.
+- The browser tests run in Firefox and WebKit as well as Chromium, and the unit and CLI tests run on Windows and macOS as well as Linux.
+
+Changed:
+
+- IP pseudonyms have 16 hexadecimal characters instead of 8 (`ip-3f2a91c0d84e7b15`). With 8, different addresses in a large log could share one: 200,000 addresses gave 199,995 pseudonyms, so a sanitized log merged clients that were not the same.
+
+Redaction fixes. Each of these let a value through that a report or a sanitized file should not carry:
+
+- In `'password' => 'x'` (PHP, Ruby, Perl) the `>` was redacted instead of the password, and `print_r` output (`[password] => x`) was not read at all.
+- XML elements (`<password>x</password>`) and percent-encoded pairs (`password%3Dx`) were not read.
+- An `Authorization` header written as JSON (`"Authorization": "Basic x"`, or the array Caddy logs) kept its value.
+- `Cookie` and `Set-Cookie` values were removed only for cookies with a credential name. The whole value is removed now, as in HAR files.
+- An address at the end of a sentence (`from 203.0.113.7.`), a percent-encoded e-mail address, a Windows home directory with the doubled backslashes of JSON, and a random token right after `=` were kept.
+- In `context: ['password' => 'x']` the password survived: a value that started with `[` was taken for a marker an earlier pass had written.
+
+Other fixes:
+
+- "Counts may be low by up to N" could understate: a key dropped from a full table more than once lost more than N. Ranked tables now prune by Misra–Gries, whose bound holds for every key, and the note now covers the user-agent and referrer tables too.
+- HAR analysis grew with the square of the number of requests: 200,000 requests took 146 s and 1.4 GB of memory. They take 3.0 s and 887 MB now, and 20,000 requests take 0.36 s instead of 1.25 s.
+- Cancelling an analysis in the browser app took effect only once it had finished. Library callers that abort from a timer or an event had the same problem.
+- One redaction pattern took about three seconds on a 64 KB line of spaces. Every pattern now takes time in proportion to the line.
+
+Browser app:
+
+- In Safari, the saved `supportkit.html` opened from disk could not read any file. The page now passes such files to the analysis worker as a stream.
+- An Escape pressed right after opening request details did not close them.
+
 ## 1.1.0 (2026-12-15)
 
 Reads IIS and CloudFront logs, and HAR files saved under other names. Everything else comes from a review of the whole code base; four of the fixes close gaps in redaction.
