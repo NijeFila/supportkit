@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The project follows [semantic versioning](https://semver.org/); the report JSON has its own `schemaVersion`.
 
+## Unreleased
+
+- The command and the library are on npm as `@nijefila/supportkit` and `@nijefila/supportkit-core`. A release tag publishes them from GitHub Actions with npm provenance (`.github/workflows/npm-publish.yml`); no npm token is stored.
+
 ## 1.2.0 (2026-12-18)
 
 Closes gaps in redaction, most of them found by a new test that puts synthetic secrets into the layouts logs use. Large HAR files are analysed in linear time, cancelling an analysis works, and the saved browser app reads files in Safari.

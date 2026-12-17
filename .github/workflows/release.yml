@@ -1,8 +1,8 @@
 name: Release
 
-# Runs when a version tag is pushed. Builds from the tag, attaches the browser app, the CLI and the
-# core tarball with checksums and signed build provenance to the GitHub release, and publishes the
-# npm packages with provenance when an NPM_TOKEN secret is configured.
+# Runs when a version tag is pushed. Builds from the tag and attaches the browser app, the CLI and
+# the core tarball with checksums and signed build provenance to the GitHub release. The npm
+# packages are published by npm-publish.yml.
 on:
   push:
     tags: ['v*']
@@ -26,7 +26,6 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-          registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm test
@@ -61,11 +60,3 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" release/* --title "SupportKit ${GITHUB_REF_NAME#v}" --notes "$notes" --repo "$GITHUB_REPOSITORY"
           fi
-      - name: Publish to npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: 'true'
-        run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then echo "NPM_TOKEN not set; skipping npm publish."; exit 0; fi
-          pnpm --filter @nijefila/supportkit-core publish --access public --no-git-checks
-          pnpm --filter @nijefila/supportkit publish --access public --no-git-checks

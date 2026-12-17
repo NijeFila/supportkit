@@ -14,16 +14,21 @@ Open the [web app](https://nijefila.github.io/supportkit/) and drop in a log or 
 
 ### On the command line
 
-You need Node.js 22 or later. The command is one file, `supportkit.mjs`, attached to every release with its checksum in `SHA256SUMS`:
+You need Node.js 22 or later. Install the command from npm:
+
+```sh
+npm install --global @nijefila/supportkit
+supportkit --help
+```
+
+The command is also one file, `supportkit.mjs`, attached to every release with its checksum in `SHA256SUMS`. On Linux and macOS, make it executable and copy it into a directory on your `PATH` under the name `supportkit`:
 
 ```sh
 curl -LO https://github.com/NijeFila/supportkit/releases/latest/download/supportkit.mjs
 node supportkit.mjs --help
 ```
 
-Release files from 1.2.0 on also carry a signed build attestation. `gh attestation verify supportkit.mjs --repo NijeFila/supportkit` confirms that a file was built from this repository by its release workflow.
-
-On Linux and macOS, make it executable and copy it into a directory on your `PATH` under the name `supportkit`; the examples below assume that. The npm packages (`@nijefila/supportkit` for the command, `@nijefila/supportkit-core` for the library) are not published yet, so the release file is the way to install for now.
+From 1.2.0 on, release files carry a signed build attestation and the npm packages carry npm provenance. `gh attestation verify supportkit.mjs --repo NijeFila/supportkit` confirms that a file was built from this repository by its release workflow; on npm, the page of each version links to the commit and the workflow run that built it.
 
 ```sh
 supportkit logs /var/log/nginx/access.log
@@ -91,6 +96,10 @@ Measured on a Ryzen 7 6800H laptop; method, environment and raw results in [docs
 For logs, memory depends on the number of distinct paths, clients and error groups, not on file size, because every table has a fixed capacity. When a table fills up, the report says its counts are approximate and by how much. A HAR file is one JSON document and is read whole, so its memory grows with its size.
 
 ## Using it as a library
+
+```sh
+npm install @nijefila/supportkit-core
+```
 
 ```ts
 import { analyzeAccessLog, buildReport, renderMarkdown } from '@nijefila/supportkit-core';
