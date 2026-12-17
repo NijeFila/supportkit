@@ -11,7 +11,11 @@ export default defineConfig({
     baseURL: 'http://localhost:5179/',
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+  ],
   webServer: {
     command: 'npx vite preview --port 5179 --strictPort',
     url: 'http://localhost:5179/',

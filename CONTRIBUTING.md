@@ -14,7 +14,7 @@ Node.js 22 or later and pnpm 9.
 pnpm install
 pnpm build            # core, CLI, browser app
 pnpm test             # unit tests, against the sources
-pnpm test:e2e         # browser tests (needs: pnpm --filter @nijefila/supportkit-web exec playwright install chromium)
+pnpm test:e2e         # browser tests (needs: pnpm --filter @nijefila/supportkit-web exec playwright install chromium firefox webkit)
 pnpm check            # lint, format check, typecheck, tests and build, as CI runs them
 ```
 

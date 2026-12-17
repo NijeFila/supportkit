@@ -56,6 +56,32 @@ jobs:
           node packages/cli/dist/cli.js logs fixtures/access/combined.log.gz --quiet > /dev/null
           zcat fixtures/access/combined.log.gz | node packages/cli/dist/cli.js report - --format json | node -e "const r=JSON.parse(require('fs').readFileSync(0,'utf8')); if (r.schema!=='supportkit.report') process.exit(1)"
 
+  platforms:
+    name: Tests on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+      - name: CLI smoke test
+        shell: bash
+        run: |
+          node packages/cli/dist/cli.js logs fixtures/access/combined.log.gz --quiet > /dev/null
+          node packages/cli/dist/cli.js report fixtures/errors/php.log --format json --output report.json
+          node -e "const r=JSON.parse(require('fs').readFileSync('report.json','utf8')); if (r.schema!=='supportkit.report') process.exit(1)"
+
   e2e:
     name: Browser tests
     runs-on: ubuntu-24.04
@@ -70,7 +96,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm --filter @nijefila/supportkit-web exec playwright install --with-deps chromium
+      - run: pnpm --filter @nijefila/supportkit-web exec playwright install --with-deps chromium firefox webkit
       - run: pnpm test:e2e
         env:
           CI: 'true'
