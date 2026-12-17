@@ -46,7 +46,7 @@ describe('IP parsing', () => {
       'example.com',
       '2001:db8:::1',
       '192.0.2.x',
-      'ip-3f2a91c0',
+      'ip-3f2a91c0d84e7b15',
       '',
     ]) {
       expect(parseIp(bad), bad).toBeUndefined();
@@ -136,7 +136,7 @@ describe('ClientClassifier', () => {
       identity: 'unverified',
       reason: 'no-ip',
     });
-    expect(classifier.classify(UA.googlebot, 'ip-3f2a91c0')).toMatchObject({
+    expect(classifier.classify(UA.googlebot, 'ip-3f2a91c0d84e7b15')).toMatchObject({
       identity: 'unverified',
       reason: 'no-ip',
     });

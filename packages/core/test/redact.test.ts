@@ -134,9 +134,16 @@ describe('IP handling', () => {
     const a = new Redactor({ ip: 'pseudonymize' }, new Uint8Array(32).fill(1));
     const b = new Redactor({ ip: 'pseudonymize' }, new Uint8Array(32).fill(2));
     expect(a.ip('203.0.113.9')).toBe(a.ip('203.0.113.9'));
-    expect(a.ip('203.0.113.9')).toMatch(/^ip-[0-9a-f]{8}$/);
+    expect(a.ip('203.0.113.9')).toMatch(/^ip-[0-9a-f]{16}$/);
     expect(a.ip('203.0.113.9')).not.toBe(a.ip('203.0.113.10'));
     expect(a.ip('203.0.113.9')).not.toBe(b.ip('203.0.113.9'));
+  });
+
+  it('keeps pseudonyms of different addresses apart in logs with many clients', () => {
+    const r = new Redactor({ ip: 'pseudonymize' }, new Uint8Array(32).fill(3));
+    const seen = new Set<string>();
+    for (let i = 0; i < 200_000; i++) seen.add(r.ip(`10.${i >> 16}.${(i >> 8) & 255}.${i & 255}`));
+    expect(seen.size).toBe(200_000);
   });
 
   it('truncates to the network', () => {

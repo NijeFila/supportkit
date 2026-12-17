@@ -279,7 +279,7 @@ export class Redactor {
     if (!parsed) out = mode === 'remove' ? '[ip]' : address;
     else if (mode === 'remove') out = '[ip]';
     else if (mode === 'pseudonymize')
-      out = `ip-${hmacSha256Hex(this.key, parsed.version === 4 ? `4:${parsed.value}` : `6:${parsed.value}`).slice(0, 8)}`;
+      out = `ip-${hmacSha256Hex(this.key, parsed.version === 4 ? `4:${parsed.value}` : `6:${parsed.value}`).slice(0, 16)}`;
     else if (parsed.version === 4) {
       const v = parsed.value;
       out = `${(v >>> 24) & 255}.${(v >>> 16) & 255}.${(v >>> 8) & 255}.0/24`;

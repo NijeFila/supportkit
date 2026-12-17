@@ -80,7 +80,7 @@ describe('buildPrompt', async () => {
       ).join('\n'),
     );
     const withClient = buildReport([{ analysis: access }], { redactionKey: key });
-    const pseudonym = /ip-[0-9a-f]{8}/.exec(JSON.stringify(withClient.findings))![0];
+    const pseudonym = /ip-[0-9a-f]{16}/.exec(JSON.stringify(withClient.findings))![0];
     const prompt = buildPrompt(withClient, {
       scenario: 'server-errors',
       context: 'Most requests come from 203.0.113.50, our office.',
