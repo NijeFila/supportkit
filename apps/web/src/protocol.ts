@@ -15,7 +15,14 @@ export interface AnalyzeOptions {
 }
 
 /** A file picked by the user, or a generated sample. Either way it never leaves the browser. */
-export type AnalyzeSource = { file: File } | { text: string; name: string };
+export type AnalyzeSource =
+  | { file: File }
+  | { text: string; name: string }
+  /**
+   * A file the page reads for the worker. Safari cannot read files in a worker of a page opened
+   * from disk, so there the page streams them. `head` holds the first bytes, for HAR detection.
+   */
+  | { stream: ReadableStream<Uint8Array>; name: string; size: number; head: string };
 
 export type ToWorker =
   | { type: 'analyze'; id: number; source: AnalyzeSource; options: AnalyzeOptions }
@@ -27,7 +34,8 @@ export type FromWorker =
   | {
       type: 'error';
       id: number;
-      code: 'input' | 'limit' | 'cancelled' | 'unexpected';
+      /** `unreadable`: the worker could not read the file itself; the page streams it instead. */
+      code: 'input' | 'limit' | 'cancelled' | 'unexpected' | 'unreadable';
       message: string;
       limit?: string;
     };

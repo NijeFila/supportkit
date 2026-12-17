@@ -27,9 +27,16 @@ function post(message: FromWorker): void {
 
 /** HAR files saved as .json are recognised by their first bytes. */
 async function harContent(source: AnalyzeSource): Promise<boolean> {
-  const head =
-    'file' in source ? await source.file.slice(0, 512).text() : source.text.slice(0, 512);
-  return looksLikeHar(head);
+  if ('file' in source) return looksLikeHar(await source.file.slice(0, 512).text());
+  return looksLikeHar('stream' in source ? source.head : source.text.slice(0, 512));
+}
+
+function sourceInfo(source: AnalyzeSource) {
+  if ('file' in source)
+    return { bytes: source.file, name: source.file.name, totalBytes: source.file.size };
+  if ('stream' in source)
+    return { bytes: source.stream, name: source.name, totalBytes: source.size };
+  return { bytes: source.text, name: source.name, totalBytes: undefined };
 }
 
 self.onmessage = async (event: MessageEvent<ToWorker>) => {
@@ -42,9 +49,7 @@ self.onmessage = async (event: MessageEvent<ToWorker>) => {
   const controller = new AbortController();
   running.set(id, controller);
   const started = performance.now();
-  const bytes = 'file' in source ? source.file : source.text;
-  const totalBytes = 'file' in source ? source.file.size : undefined;
-  const name = 'file' in source ? source.file.name : source.name;
+  const { bytes, name, totalBytes } = sourceInfo(source);
   const limits = options.constrained ? CONSTRAINED_LIMITS : DEFAULT_LIMITS;
   const common = {
     signal: controller.signal,
@@ -88,6 +93,8 @@ self.onmessage = async (event: MessageEvent<ToWorker>) => {
       post({ type: 'error', id, code: 'limit', message: error.message, limit: error.limit });
     else if (error instanceof InputError)
       post({ type: 'error', id, code: 'input', message: error.message });
+    else if ('file' in source && error instanceof DOMException && error.name === 'NotReadableError')
+      post({ type: 'error', id, code: 'unreadable', message: error.message });
     else
       post({
         type: 'error',
