@@ -4,6 +4,8 @@ import { Gunzip } from 'fflate';
 import { toChunks, type ByteSource } from './source.js';
 
 const GUNZIP_PIECE = 16 * 1024;
+/** How long the reader works before it lets queued tasks run. */
+const PAUSE_INTERVAL_MS = 50;
 
 export interface Progress {
   /** Bytes consumed from the source (compressed bytes for gzip input). */
@@ -83,6 +85,7 @@ export class LineReader {
   private readonly limits: Limits;
   private consumed = false;
   private lastProgress = -Infinity;
+  private lastPause = Date.now();
 
   constructor(
     private readonly source: ByteSource,
@@ -287,17 +290,29 @@ export class LineReader {
           push(line.length > max ? null : line);
         }
         start = newline + 1;
-      }
-      if (batch.length >= batchSize) {
-        throwIfAborted(this.options.signal);
-        yield { lines: batch, firstLine };
-        firstLine += batch.length;
-        batch = [];
+        if (batch.length >= batchSize) {
+          await this.pause();
+          yield { lines: batch, firstLine };
+          firstLine += batch.length;
+          batch = [];
+        }
       }
     }
     if (discarding) push(null);
     else if (carry) push(carry.charCodeAt(carry.length - 1) === 13 ? carry.slice(0, -1) : carry);
     if (batch.length) yield { lines: batch, firstLine };
+  }
+
+  /**
+   * Chunks already in memory arrive as resolved promises, which never let a queued task run, and a
+   * request to cancel is such a task (a worker message, a timer).
+   */
+  private async pause(): Promise<void> {
+    if (Date.now() - this.lastPause >= PAUSE_INTERVAL_MS) {
+      await nextTask();
+      this.lastPause = Date.now();
+    }
+    throwIfAborted(this.options.signal);
   }
 
   private reportProgress(final: boolean): void {
@@ -308,6 +323,18 @@ export class LineReader {
     this.lastProgress = now;
     onProgress({ bytesRead: this.stats.bytesIn, totalBytes, lines: this.stats.lines });
   }
+}
+
+/** Resolves in a later task. Unlike setTimeout, a message is not delayed by nesting clamps. */
+function nextTask(): Promise<void> {
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(undefined);
+  });
 }
 
 async function firstNonEmpty(it: AsyncIterator<Uint8Array>): Promise<Uint8Array | undefined> {

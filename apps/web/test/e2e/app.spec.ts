@@ -191,24 +191,26 @@ test('stays responsive while a large file is analysed, and can cancel', async ({
   await page.goto('./');
   const sample = readFileSync(fixture('access/combined.log'), 'utf8');
   // Build the 40 MB file inside the page first, so creating it is not part of the measurement.
+  // The 1 GB file for cancelling repeats it by reference and takes no further memory.
   await page.evaluate((text) => {
-    const w = window as unknown as { bigFile: File; longTasks: number[] };
-    w.bigFile = new File([text.repeat(25)], 'big-access.log', { type: 'text/plain' });
+    const w = window as unknown as { files: Record<string, File>; longTasks: number[] };
+    const big = new File([text.repeat(25)], 'big-access.log', { type: 'text/plain' });
+    w.files = { big, huge: new File(Array(25).fill(big), 'huge-access.log') };
     w.longTasks = [];
   }, sample);
-  const pick = () =>
-    page.evaluate(() => {
-      const w = window as unknown as { bigFile: File; longTasks: number[] };
+  const pick = (name: 'big' | 'huge') =>
+    page.evaluate((name) => {
+      const w = window as unknown as { files: Record<string, File>; longTasks: number[] };
       new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) w.longTasks.push(entry.duration);
       }).observe({ type: 'longtask' });
       const input = document.querySelector<HTMLInputElement>('input[type=file]')!;
       const transfer = new DataTransfer();
-      transfer.items.add(w.bigFile);
+      transfer.items.add(w.files[name]!);
       input.files = transfer.files;
       input.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-  await pick();
+    }, name);
+  await pick('big');
   await expect(page.locator('.file-row .status-text')).toHaveText('Done', { timeout: 60_000 });
   const longTasks = await page.evaluate(
     () => (window as unknown as { longTasks: number[] }).longTasks,
@@ -216,7 +218,7 @@ test('stays responsive while a large file is analysed, and can cancel', async ({
   // Parsing runs in the worker; the main thread only renders progress and the result.
   expect(Math.max(0, ...longTasks)).toBeLessThan(250);
 
-  await pick();
+  await pick('huge');
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('.file-row').nth(1).locator('.status-text')).toHaveText('Cancelled');
 });

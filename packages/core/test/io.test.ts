@@ -175,6 +175,40 @@ describe('LineReader', () => {
     expect(batches).toBe(3);
   });
 
+  it('keeps batches within batchSize when one chunk holds many more lines', async () => {
+    const reader = new LineReader([enc.encode('line\n'.repeat(10_000))], { batchSize: 100 });
+    const sizes: number[] = [];
+    for await (const batch of reader.batches()) sizes.push(batch.lines.length);
+    expect(sizes.reduce((a, b) => a + b, 0)).toBe(10_000);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(100);
+  });
+
+  it('lets timers and messages run while it reads data already in memory', async () => {
+    // A request to cancel arrives as a task (a worker message, a timer). Reading chunks that are
+    // already queued only resolves promises, which on their own never let a task run.
+    const chunk = enc.encode('GET /index.html HTTP/1.1 200 512\n'.repeat(2000));
+    async function* queued() {
+      for (let i = 0; i < 300; i++) yield chunk;
+    }
+    let last = performance.now();
+    let longestGap = 0;
+    const timer = setInterval(() => {
+      const now = performance.now();
+      longestGap = Math.max(longestGap, now - last);
+      last = now;
+    }, 5);
+    try {
+      for await (const _ of new LineReader(queued()).batches()) {
+        const parsed = performance.now() + 3;
+        while (performance.now() < parsed);
+      }
+    } finally {
+      clearInterval(timer);
+    }
+    longestGap = Math.max(longestGap, performance.now() - last);
+    expect(longestGap).toBeLessThan(250);
+  });
+
   it('reports progress against the known total size', async () => {
     const bytes = enc.encode('a\n'.repeat(50_000));
     const seen: number[] = [];
