@@ -81,13 +81,14 @@ Measured on a Ryzen 7 6800H laptop; method, environment and raw results in [docs
 
 | Input                                               |   Size |   Time | Peak memory |
 | --------------------------------------------------- | -----: | -----: | ----------: |
-| Access log, 1 million lines, CLI (Node.js 24)       | 197 MB |  3.5 s |      200 MB |
-| Access log, 4 million lines, CLI                    | 788 MB | 13.6 s |      205 MB |
-| Same 1 million lines, gzip, CLI                     |  14 MB |  4.2 s |      273 MB |
-| PHP error log, 480,000 entries, CLI                 |  94 MB |  2.9 s |      144 MB |
-| Access log, 1 million lines, browser app (Chromium) | 197 MB |  2.5 s |             |
+| Access log, 1 million lines, CLI (Node.js 24)       | 197 MB |  3.7 s |      197 MB |
+| Access log, 4 million lines, CLI                    | 788 MB | 13.6 s |      201 MB |
+| Same 1 million lines, gzip, CLI                     |  14 MB |  4.3 s |      281 MB |
+| PHP error log, 480,000 entries, CLI                 |  94 MB |  2.9 s |      138 MB |
+| HAR file, 200,000 requests, CLI                     | 171 MB |  3.0 s |      890 MB |
+| Access log, 1 million lines, browser app (Chromium) | 197 MB |  2.6 s |             |
 
-Memory depends on the number of distinct paths, clients and error groups, not on file size, because every table has a fixed capacity. When a table fills up, the report says its counts are approximate and by how much.
+For logs, memory depends on the number of distinct paths, clients and error groups, not on file size, because every table has a fixed capacity. When a table fills up, the report says its counts are approximate and by how much. A HAR file is one JSON document and is read whole, so its memory grows with its size.
 
 ## Using it as a library
 

@@ -1,0 +1,97 @@
+{
+  "environment": {
+    "date": "2026-12-17T23:24:57.619Z",
+    "node": "v24.13.0",
+    "os": "win32 10.0.26300 x64",
+    "cpu": "AMD Ryzen 7 6800H with Radeon Graphics",
+    "cores": 16,
+    "memoryGb": 31,
+    "commit": "a1c7862"
+  },
+  "results": [
+    {
+      "case": "access log, 1,000,000 lines",
+      "fileBytes": 206464732,
+      "records": 1000000,
+      "medianMs": 3725,
+      "runsMs": [
+        3597,
+        3725,
+        3776
+      ],
+      "mbPerSecond": 52.9,
+      "recordsPerSecond": 268456,
+      "peakRssMb": 197
+    },
+    {
+      "case": "access log, 1,000,000 lines, gzip",
+      "fileBytes": 14595565,
+      "records": 1000000,
+      "medianMs": 4261,
+      "runsMs": [
+        4252,
+        4261,
+        4333
+      ],
+      "mbPerSecond": 46.2,
+      "recordsPerSecond": 234687,
+      "peakRssMb": 281
+    },
+    {
+      "case": "access log, 4,000,000 lines",
+      "fileBytes": 825827487,
+      "records": 4000000,
+      "medianMs": 13567,
+      "runsMs": [
+        13542,
+        13567,
+        13643
+      ],
+      "mbPerSecond": 58.1,
+      "recordsPerSecond": 294833,
+      "peakRssMb": 201
+    },
+    {
+      "case": "PHP error log, 480,000 entries",
+      "fileBytes": 98513291,
+      "records": 480000,
+      "medianMs": 2925,
+      "runsMs": [
+        2867,
+        2925,
+        3025
+      ],
+      "mbPerSecond": 32.1,
+      "recordsPerSecond": 164103,
+      "peakRssMb": 138
+    },
+    {
+      "case": "HAR file, 20,000 entries",
+      "fileBytes": 17886456,
+      "records": 20000,
+      "medianMs": 357,
+      "runsMs": [
+        352,
+        357,
+        362
+      ],
+      "mbPerSecond": 47.8,
+      "recordsPerSecond": 56022,
+      "peakRssMb": 243
+    },
+    {
+      "case": "HAR file, 200,000 entries",
+      "fileBytes": 179060456,
+      "records": 200000,
+      "medianMs": 3029,
+      "runsMs": [
+        2994,
+        3029,
+        3182
+      ],
+      "mbPerSecond": 56.4,
+      "recordsPerSecond": 66028,
+      "peakRssMb": 890
+    }
+  ]
+}

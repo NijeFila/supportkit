@@ -2,7 +2,7 @@
 // Measures the core library on generated inputs and writes bench/results/<date>.json plus a
 // Markdown table. Every figure in docs/benchmarks.md comes from a run of this script.
 //
-//   pnpm build && node bench/run.mjs            # 1M and 4M line access logs, gzip, errors, HAR
+//   pnpm build && node bench/run.mjs            # 1M and 4M line access logs, gzip, errors, HARs
 //   node bench/run.mjs --quick                  # 200k lines, for a smoke run
 //
 // Each case runs in a fresh child process so peak memory is measured per case, not per script.
@@ -49,6 +49,7 @@ async function main() {
     file: await ensureErrorLog(quick ? 50 : 400),
   });
   cases.push({ name: 'HAR file', kind: 'har', file: await ensureHar(quick ? 2000 : 20_000) });
+  if (!quick) cases.push({ name: 'HAR file', kind: 'har', file: await ensureHar(200_000) });
 
   const results = [];
   for (const c of cases) {
