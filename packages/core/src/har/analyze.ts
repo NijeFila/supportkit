@@ -9,7 +9,7 @@ import { harFindings } from './findings.js';
 
 /**
  * HAR (HTTP Archive) analysis. Only the structure the analysis needs is kept: request and response
- * bodies are dropped while parsing and never reach the result. Nothing in a HAR is fetched,
+ * bodies are dropped right after parsing and never reach the result. Nothing in a HAR is fetched,
  * replayed or rendered.
  */
 
@@ -180,10 +180,20 @@ function originOf(url: string): string | undefined {
   return parsed && parsed.origin !== 'null' ? parsed.origin : undefined;
 }
 
-/** Drops bodies while parsing so they never stay in memory longer than the parse itself. */
-function reviver(key: string, value: unknown): unknown {
-  if (key === 'text' || key === '_webSocketMessages' || key === 'postData') return undefined;
-  return value;
+/**
+ * Releases request and response bodies once the document is parsed. A JSON.parse reviver is
+ * several times slower and builds the whole document first anyway.
+ */
+function dropBodies(entries: unknown[]): void {
+  for (const raw of entries) {
+    if (!raw || typeof raw !== 'object') continue;
+    const e = raw as Json;
+    delete e._webSocketMessages;
+    const request = e.request as Json | undefined;
+    if (request && typeof request === 'object') delete request.postData;
+    const content = (e.response as Json | undefined)?.content as Json | undefined;
+    if (content && typeof content === 'object') delete content.text;
+  }
 }
 
 function toRow(
@@ -297,7 +307,34 @@ function resolveRedirect(target: string, base: string): string | undefined {
   }
 }
 
+/** The first request in `list` (sorted by start) that `after` could have led to. */
+function nextRequest(
+  list: HarRequestRow[] | undefined,
+  after: HarRequestRow,
+  consumed: Set<number>,
+): HarRequestRow | undefined {
+  if (!list) return undefined;
+  let lo = 0;
+  let hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (list[mid]!.startMs < after.startMs) lo = mid + 1;
+    else hi = mid;
+  }
+  for (let i = lo; i < list.length; i++) {
+    const r = list[i]!;
+    if (r.index > after.index && !consumed.has(r.index)) return r;
+  }
+  return undefined;
+}
+
 function redirectChains(rows: HarRequestRow[]): RedirectChain[] {
+  const byUrl = new Map<string, HarRequestRow[]>();
+  for (const row of rows) {
+    const list = byUrl.get(row.url);
+    if (list) list.push(row);
+    else byUrl.set(row.url, [row]);
+  }
   const chains: RedirectChain[] = [];
   const consumed = new Set<number>();
   for (const row of rows) {
@@ -307,14 +344,8 @@ function redirectChains(rows: HarRequestRow[]): RedirectChain[] {
     let current = row;
     while (current.status >= 300 && current.status < 400 && current.redirectURL) {
       const target = resolveRedirect(current.redirectURL, current.url);
-      const next = rows.find(
-        (r) =>
-          r.startMs >= current.startMs &&
-          r.index > current.index &&
-          !consumed.has(r.index) &&
-          target !== undefined &&
-          r.url === target,
-      );
+      const next =
+        target === undefined ? undefined : nextRequest(byUrl.get(target), current, consumed);
       if (!next || chain.length > 20) break;
       chain.push(next);
       current = next;
@@ -361,12 +392,12 @@ export async function analyzeHar(
   let parsed: unknown;
   let bytes = 0;
   if (isHarObject(source)) {
-    parsed = JSON.parse(JSON.stringify(source), reviver);
+    parsed = source;
   } else {
     const text = await readText(source as ByteSource, limits.maxHarBytes, options);
     bytes = text.length;
     try {
-      parsed = JSON.parse(text, reviver);
+      parsed = JSON.parse(text);
     } catch (error) {
       throw new InputError(
         'invalid-har',
@@ -382,6 +413,7 @@ export async function analyzeHar(
     );
   }
   const rawEntries = log.entries as Json[];
+  if (parsed !== source) dropBodies(rawEntries);
   const rawPages = Array.isArray(log.pages) ? (log.pages as Json[]) : [];
   // A loop, not Math.min(...starts): spreading 100,000+ values overflows the call stack.
   let t0 = Number.POSITIVE_INFINITY;

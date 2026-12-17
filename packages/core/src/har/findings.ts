@@ -51,9 +51,10 @@ export function harFindings(rows: HarRequestRow[], analysis: HarAnalysis): Findi
       findings.push({ id, severity, params, evidence, ...(references ? { references } : {}) });
   };
 
-  const blocked = rows.filter((r) => r.error === 'net::ERR_BLOCKED_BY_CLIENT');
+  const isBlocked = (r: HarRequestRow) => r.error === 'net::ERR_BLOCKED_BY_CLIENT';
+  const blocked = rows.filter(isBlocked);
   const failed = rows.filter(
-    (r) => !blocked.includes(r) && (r.status === 0 || r.status >= 400 || r.error),
+    (r) => !isBlocked(r) && (r.status === 0 || r.status >= 400 || r.error),
   );
   if (failed.length) {
     const serverErrors = failed.filter((r) => r.status >= 500).length;
@@ -100,8 +101,9 @@ export function harFindings(rows: HarRequestRow[], analysis: HarAnalysis): Findi
     );
   }
 
+  const slowSet = new Set(slow);
   const slowOther = rows
-    .filter((r) => r.totalMs >= 1000 && !slow.includes(r))
+    .filter((r) => r.totalMs >= 1000 && !slowSet.has(r))
     .sort((a, b) => b.totalMs - a.totalMs);
   if (slowOther.length) {
     add(

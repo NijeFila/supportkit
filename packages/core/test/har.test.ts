@@ -262,6 +262,16 @@ describe('analyzeHar', () => {
     expect(JSON.stringify(result)).not.toContain('BODY-SHOULD-NOT-SURVIVE');
   });
 
+  it('leaves a HAR object it is given unchanged and keeps bodies out of every result', async () => {
+    const input = structuredClone(sample);
+    const before = JSON.stringify(input);
+    const fromObject = await analyzeHar(input);
+    expect(JSON.stringify(input)).toBe(before);
+    const fromText = await analyzeHar(JSON.stringify(sample));
+    expect(fromText.entries).toEqual(fromObject.entries);
+    expect(JSON.stringify(fromText)).not.toContain('BODY-SHOULD-NOT-SURVIVE');
+  });
+
   it('follows redirect chains, including relative Location headers', async () => {
     const { redirectChains } = await analyzeHar(sample);
     expect(redirectChains).toEqual([
@@ -342,5 +352,61 @@ describe('analyzeHar', () => {
     const result = await analyzeHar({ log: { version: '1.2', entries } });
     expect(result.summary.requests).toBe(200_000);
     expect(result.entries[0]!.startMs).toBe(0);
+  });
+
+  it('follows tens of thousands of redirects in linear time', async () => {
+    const base = Date.UTC(2024, 2, 5, 10);
+    const entries = Array.from({ length: 100_000 }, (_, i) => {
+      const hop = i % 2 === 0;
+      return {
+        startedDateTime: new Date(base + i).toISOString(),
+        time: 1,
+        request: { method: 'GET', url: `https://x.example/${hop ? 'old' : 'new'}/${i >> 1}` },
+        response: hop
+          ? { status: 301, redirectURL: `https://x.example/new/${i >> 1}`, content: { size: 0 } }
+          : { status: 200, content: { size: 0 } },
+      };
+    });
+    const result = await analyzeHar({ log: { version: '1.2', entries } });
+    expect(result.redirectChains).toHaveLength(50_000);
+    expect(result.redirectChains[49_999]!.urls).toEqual([
+      'https://x.example/old/49999',
+      'https://x.example/new/49999',
+    ]);
+
+    const toOnePage = entries.map((e, i) =>
+      i % 2 === 0
+        ? {
+            ...e,
+            request: { method: 'GET', url: `https://x.example/login?n=${i}` },
+            response: { status: 302, redirectURL: '/home', content: { size: 0 } },
+          }
+        : { ...e, request: { method: 'GET', url: 'https://x.example/home' } },
+    );
+    const chains = (await analyzeHar({ log: { version: '1.2', entries: toOnePage } }))
+      .redirectChains;
+    expect(chains).toHaveLength(50_000);
+    expect(chains.every((c) => c.indexes[1] === c.indexes[0]! + 1)).toBe(true);
+  });
+
+  it('separates failed, blocked and slow requests in linear time', async () => {
+    const base = Date.UTC(2024, 2, 5, 10);
+    const entries = Array.from({ length: 100_000 }, (_, i) => ({
+      startedDateTime: new Date(base + i).toISOString(),
+      time: 1500,
+      _resourceType: 'fetch',
+      timings: { send: 0, wait: i % 2 === 0 ? 1400 : 100, receive: 0 },
+      request: { method: 'GET', url: `https://x.example/${i}` },
+      response:
+        i % 2 === 0
+          ? { status: 200, content: { size: 0 } }
+          : { status: 0, _error: 'net::ERR_BLOCKED_BY_CLIENT', content: { size: 0 } },
+    }));
+    const { findings } = await analyzeHar({ log: { version: '1.2', entries } });
+    const count = (id: string) => findings.find((f) => f.id === id)?.params.count;
+    expect(count('har.blocked-by-client')).toBe(50_000);
+    expect(count('har.failed-requests')).toBeUndefined();
+    expect(count('har.slow-server-response')).toBe(50_000);
+    expect(count('har.slow-requests')).toBe(50_000);
   });
 });
