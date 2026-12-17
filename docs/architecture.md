@@ -50,5 +50,6 @@ Files are passed to a Web Worker as `File` objects (no copy) and read there as s
 - Unit tests (Vitest) for every module, run against the sources: formats, time handling, statistics, crawler classification, findings, redaction, reports, prompts and the CLI.
 - Every finding the code can emit must have text in both languages; a test scans the sources to enforce it.
 - The report JSON is validated against the published schema.
+- Redaction is also tested with generated input: a seeded generator puts synthetic secrets, addresses and user names into the layouts logs use (key/value pairs, JSON, PHP arrays, XML, URLs, headers, stack traces) and checks that none survives. SHA-256 and HMAC are compared with `node:crypto` and Web Crypto at every length around the block size.
 - End-to-end tests (Playwright) run the production build in Chromium: no network requests, the CSP, opening from disk, keyboard use, phone width, axe accessibility checks in both themes, redacted downloads and main-thread responsiveness.
 - Fixtures are generated from seeded code (`scripts/fixtures-lib.mjs`) with documentation IP ranges and invented credentials. No real logs are used anywhere in the repository.

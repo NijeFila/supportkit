@@ -176,11 +176,19 @@ const URL_IN_TEXT = /\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>\\`]+/gi;
 const REQUEST_TARGET =
   /\b(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|CONNECT|TRACE|PROPFIND|PROPPATCH|MKCOL|COPY|MOVE|LOCK|UNLOCK)\s(\/[^\s"]*)/g;
 const AUTH_SCHEME =
-  /\b(authorization|proxy-authorization)(\s*[:=]\s*)(bearer|basic|digest|token|negotiate|ntlm)?(\s*)([^\s,;"']+)/gi;
+  /\b(authorization|proxy-authorization)(["']?\s*[:=]\s*(?:\[\s*)?["']?)(?:(bearer|basic|digest|token|negotiate|ntlm)(\s+))?(\[[a-z-]+\]|[^\s,;"'[\]]+)/gi;
+/** A Cookie or Set-Cookie value: a header line to its end, a quoted string or a JSON array. */
+const COOKIE_HEADER =
+  /(["']?)\b(set-cookie|cookie)\1(\s*[:=]\s*)("(?:[^"\\]|\\.)*"|'[^']*'|\[(?:[^\]"]|"(?:[^"\\]|\\.)*")*\]|[^\r\n"]+)/gi;
+/** `key=value`, `key: value`, `'key' => value` (PHP, Ruby, Perl) and `key%3Dvalue`. */
 const KEY_VALUE =
-  /(["']?)([A-Za-z_][\w.-]{0,63})\1(\s*[:=]\s*)("(?:[^"\\]|\\.)*"|'[^']*'|[^\s,;&}\]]+)/g;
-const EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g;
-const IPV4 = /(?<![\w./])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])/g;
+  /(["']?)([A-Za-z_][\w.-]{0,63})\1(\s*(?:=>|[:=]|%3[dD])\s*)("(?:[^"\\]|\\.)*"|'[^']*'|[^\s,;&}\][][^\s,;&}\]]*)/g;
+/** An element of PHP's print_r output; the value runs to the next element or the line end. */
+const PRINT_R = /\[(["']?)([A-Za-z_][\w.-]{0,63})\1\](\s*=>[ \t]*)(\S+(?:[ \t]+(?![[)])\S+)*)/g;
+const XML_ELEMENT = /<([A-Za-z_][\w.:-]{0,63})(\s[^<>]*)?>([^<]+)<\/\1>/g;
+const EMAIL = /\b[A-Za-z0-9._%+-]+(?:@|%40)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g;
+/** A dot after the address ends a sentence; a dot and a digit continue a version number. */
+const IPV4 = /(?<![\w./])(?:\d{1,3}\.){3}\d{1,3}(?!\w|\.\d)/g;
 /**
  * A home directory at the start of an absolute path. "/var/www/home/x", "/api/Users/42" and URL
  * paths continue a longer path, and a request target ("GET /home/about") names a page; neither
@@ -197,7 +205,9 @@ const IPV6_CANDIDATE =
 const VERSION_BEFORE = /\b(?:version|ver)\s*[:=]?\s*$/i;
 const CARD = /\b(?:\d[ -]?){12,18}\d\b/g;
 // '/' is left out so long file paths are not mistaken for tokens.
-const HIGH_ENTROPY = /(?<![\w/+=-])[A-Za-z0-9+_-]{32,}={0,2}(?![\w+=-])/g;
+const HIGH_ENTROPY = /(?<![\w/+-])[A-Za-z0-9+_-]{32,}={0,2}(?![\w+=-])/g;
+/** Markers that an earlier pass wrote, such as `[redacted]`. */
+const MARKER = /^["']?\[[a-z-]+\]["']?$/;
 
 function luhn(digits: string): boolean {
   let sum = 0;
@@ -299,7 +309,7 @@ export class Redactor {
     if (this.options.email === 'keep') return address;
     this.count('email');
     if (this.options.email === 'remove') return '[email]';
-    const at = address.indexOf('@');
+    const at = address.search(/@|%40/);
     return `${address[0]}***${address.slice(at)}`;
   }
 
@@ -421,16 +431,56 @@ export class Redactor {
     return text.replace(
       KEY_VALUE,
       (match, quote: string, key: string, sep: string, value: string) => {
-        // Values that start with "[" are markers an earlier pass already inserted.
-        if (value.replace(/^["']/, '').startsWith('[')) return match;
+        if (MARKER.test(value)) return match;
         if (!isSensitiveKey(key)) {
-          return depth < 3 && /[:=]/.test(value)
+          return depth < 3 && /[:=]|%3[dD]/.test(value)
             ? `${quote}${key}${quote}${sep}${this.keyValuesIn(value, depth + 1)}`
             : match;
         }
         this.count('secret');
         const q = value[0] === '"' || value[0] === "'" ? value[0] : '';
         return `${quote}${key}${quote}${sep}${q}[redacted]${q}`;
+      },
+    );
+  }
+
+  /** Cookie headers name arbitrary cookies, so the whole value goes. */
+  private cookiesIn(text: string): string {
+    return text.replace(
+      COOKIE_HEADER,
+      (match, quote: string, name: string, sep: string, value: string) => {
+        // A quoted name is a JSON key; a bare value there (null, a number) carries nothing.
+        if (MARKER.test(value.trim()) || (quote && !/^["'[]/.test(value))) return match;
+        this.count('cookie');
+        const replacement = value.startsWith('[')
+          ? '["[redacted]"]'
+          : /^["']/.test(value)
+            ? `${value[0]}[redacted]${value[0]}`
+            : '[redacted]';
+        return `${quote}${name}${quote}${sep}${replacement}`;
+      },
+    );
+  }
+
+  private printRIn(text: string): string {
+    return text.replace(
+      PRINT_R,
+      (match, quote: string, key: string, sep: string, value: string) => {
+        if (!value || MARKER.test(value) || !isSensitiveKey(key)) return match;
+        this.count('secret');
+        return `[${quote}${key}${quote}]${sep}[redacted]`;
+      },
+    );
+  }
+
+  private xmlIn(text: string): string {
+    return text.replace(
+      XML_ELEMENT,
+      (match, name: string, attributes: string | undefined, content: string) => {
+        const local = name.slice(name.lastIndexOf(':') + 1);
+        if (MARKER.test(content) || !isSensitiveKey(local)) return match;
+        this.count('secret');
+        return `<${name}${attributes ?? ''}>[redacted]</${name}>`;
       },
     );
   }
@@ -488,13 +538,15 @@ export class Redactor {
     );
     out = out.replace(
       AUTH_SCHEME,
-      (_, name: string, sep: string, scheme: string | undefined, space: string, value: string) => {
-        if (value === '[redacted]' || value === '[secret]')
-          return `${name}${sep}${scheme ?? ''}${space}${value}`;
+      (_, name: string, sep: string, scheme = '', space = '', value: string) => {
+        if (MARKER.test(value)) return `${name}${sep}${scheme}${space}${value}`;
         this.count('secret');
-        return `${name}${sep}${scheme ?? ''}${space}[redacted]`;
+        return `${name}${sep}${scheme}${space}[redacted]`;
       },
     );
+    out = this.cookiesIn(out);
+    out = this.printRIn(out);
+    out = this.xmlIn(out);
     out = this.keyValuesIn(out, 0);
     if (this.options.userPaths) {
       const user = (_: string, prefix: string) => {
@@ -502,7 +554,8 @@ export class Redactor {
         return `${prefix}[user]`;
       };
       out = out.replace(HOME_PATH, user);
-      out = out.replace(/([A-Za-z]:\\Users\\)([^\\\s"'():;,]+)/g, user);
+      // One backslash as written, or two as JSON escapes it.
+      out = out.replace(/([A-Za-z]:\\{1,2}Users\\{1,2})([^\\\s"'():;,]+)/g, user);
     }
     out = out.replace(CARD, (candidate) => {
       const digits = candidate.replace(/\D/g, '');

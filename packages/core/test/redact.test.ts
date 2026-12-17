@@ -173,6 +173,230 @@ describe('Redactor.text', () => {
   });
 });
 
+describe('Redactor.text in the layouts logs use', () => {
+  const r = new Redactor({ ip: 'remove' });
+
+  it('reads arrow pairs from PHP, Ruby and Perl', () => {
+    expect(r.text("context: ['user' => 'bob', 'password' => 'hunter2']")).toBe(
+      "context: ['user' => 'bob', 'password' => '[redacted]']",
+    );
+    expect(r.text('{"password" => "hunter 2", :token => "abc"}')).toBe(
+      '{"password" => "[redacted]", :token => "[redacted]"}',
+    );
+    expect(r.text('Array ( [user] => bob [password] => correct horse [remember] => 1 )')).toBe(
+      'Array ( [user] => bob [password] => [redacted] [remember] => 1 )',
+    );
+    expect(r.text('    [api_key] => Zq7Kp2Lm9Xw')).toBe('    [api_key] => [redacted]');
+  });
+
+  it('reads XML elements and percent-encoded pairs', () => {
+    expect(r.text('<auth><user>bob</user><password>hunter2</password></auth>')).toBe(
+      '<auth><user>bob</user><password>[redacted]</password></auth>',
+    );
+    expect(r.text('<ns:Token type="x">abc</ns:Token>')).toBe(
+      '<ns:Token type="x">[redacted]</ns:Token>',
+    );
+    expect(r.text('body: user%3Dbob%26password%3Dhunter2')).toBe(
+      'body: user%3Dbob%26password%3D[redacted]',
+    );
+  });
+
+  it('removes Authorization values and cookies written as JSON or header lines', () => {
+    expect(r.text('{"Authorization":"Basic Zq7Kp2Lm9Xw","Accept":"*/*"}')).toBe(
+      '{"Authorization":"Basic [redacted]","Accept":"*/*"}',
+    );
+    expect(r.text('"authorization": "Zq7Kp2"')).toBe('"authorization": "[redacted]"');
+    expect(r.text(`Authorization: Bearer ${SECRETS.jwt} end`)).toBe(
+      'Authorization: Bearer [secret] end',
+    );
+    expect(r.text('{"Authorization":["Bearer Zq7Kp2Lm9Xw"],"Accept":["*/*"]}')).toBe(
+      '{"Authorization":["Bearer [redacted]"],"Accept":["*/*"]}',
+    );
+    expect(r.text('Cookie: theme=dark; prefs=Zq7Kp2Lm9Xw')).toBe('Cookie: [redacted]');
+    expect(r.text('Set-Cookie: prefs=Zq7Kp2Lm9Xw; Path=/; HttpOnly')).toBe(
+      'Set-Cookie: [redacted]',
+    );
+    expect(r.text('{"cookie":"prefs=Zq7Kp2Lm9Xw","host":"shop.example"}')).toBe(
+      '{"cookie":"[redacted]","host":"shop.example"}',
+    );
+    expect(r.text('{"set-cookie":["a=1; Path=/","b=2"],"vary":"Accept"}')).toBe(
+      '{"set-cookie":["[redacted]"],"vary":"Accept"}',
+    );
+    expect(r.text('the cookie banner was closed')).toBe('the cookie banner was closed');
+  });
+
+  it('finds addresses at the end of a sentence and e-mail addresses in encoded text', () => {
+    expect(r.text('Connection closed by 203.0.113.7.')).toBe('Connection closed by [ip].');
+    expect(r.text('release 1.2.3.4.5 and 203.0.113.7.example.net')).toBe(
+      'release 1.2.3.4.5 and [ip].example.net',
+    );
+    expect(r.text('"email":"jane.doe%40example.com"')).toBe('"email":"[email]"');
+    expect(new Redactor({ email: 'mask' }).text('to=jane%40example.com')).toBe(
+      'to=j***%40example.com',
+    );
+  });
+
+  it('finds user names in JSON-escaped Windows paths and random tokens after "="', () => {
+    expect(r.text('"path":"C:\\\\Users\\\\bob\\\\AppData\\\\x.log"')).toBe(
+      '"path":"C:\\\\Users\\\\[user]\\\\AppData\\\\x.log"',
+    );
+    expect(r.text('cache=ApToiR3d-AMx_Xqf4slTwd1rMMKyj8K6cvKhtYuC hit')).toBe('cache=[secret] hit');
+  });
+});
+
+describe('Redactor.text on hostile input', () => {
+  it('takes time in proportion to the line, whatever the line holds', () => {
+    const r = new Redactor({ ip: 'remove' });
+    const pad = ' '.repeat(200_000);
+    const lines = [
+      `[password] =>${pad}x`,
+      `authorization:${pad},`,
+      `Cookie:${pad}`,
+      `<password${pad}`,
+      `password=${pad}`,
+      `${'a'.repeat(200_000)}@`,
+      ':'.repeat(200_000),
+      '1 '.repeat(100_000),
+      `/home/${'x'.repeat(200_000)}`,
+    ];
+    const start = performance.now();
+    for (const line of lines) r.text(line);
+    expect(performance.now() - start).toBeLessThan(3000);
+  });
+});
+
+describe('Redactor.text on generated lines', () => {
+  let seed = 20261217;
+  const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+  const pick = <T>(items: ArrayLike<T>): T => items[Math.floor(random() * items.length)]!;
+  const chars = (alphabet: string, n: number) =>
+    Array.from({ length: n }, () => pick(alphabet)).join('');
+  const AN = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const B64 = `${AN}_-`;
+  const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const card = () => {
+    const digits = [4, ...Array.from({ length: 14 }, () => Math.floor(random() * 10))];
+    let sum = 0;
+    digits.forEach((d, i) => {
+      const x = i % 2 === 0 ? d * 2 : d;
+      sum += x > 9 ? x - 9 : x;
+    });
+    return [...digits, (10 - (sum % 10)) % 10].join('');
+  };
+
+  // Values that are recognised wherever they appear.
+  const recognisable: Record<string, () => string> = {
+    jwt: () => `eyJ${chars(B64, 20)}.eyJ${chars(B64, 30)}.${chars(B64, 43)}`,
+    aws: () => `AKIA${chars(UPPER, 16)}`,
+    github: () => `ghp_${chars(AN, 36)}`,
+    stripe: () => `${['sk', 'live', ''].join('_')}${chars(AN, 24)}`,
+    slack: () => `${['xoxb', ''].join('-')}${chars('0123456789', 12)}-${chars(AN, 24)}`,
+    google: () => `AIza${chars(B64, 35)}`,
+    openai: () => `sk-proj-${chars(B64, 40)}`,
+    gitlab: () => `glpat-${chars(B64, 20)}`,
+    random: () => chars(B64, 32 + Math.floor(random() * 32)),
+    hex: () => chars('0123456789abcdef', 40),
+    email: () => `${chars('abcdefgh', 5)}.${chars('ijklmn', 4)}@mail.example.com`,
+    ipv4: () => `${pick(['192.0.2', '198.51.100', '203.0.113'])}.${1 + Math.floor(random() * 250)}`,
+    ipv6: () => `2001:db8:${chars('123456789abcdef', 4)}::${chars('123456789abcdef', 2)}`,
+    card,
+  };
+  const anywhere: ((v: string) => string)[] = [
+    (v) => `message ${v} end`,
+    (v) => `(${v})`,
+    (v) => `[${v}]`,
+    (v) => `<${v}>`,
+    (v) => `"${v}",`,
+    (v) => `'${v}';`,
+    (v) => `seen ${v}.`,
+    (v) => `id=${v}&`,
+    (v) => `ünïcödé ${v} 🙂`,
+    (v) => `\t${v}\t`,
+    (v) => `{"data":{"value":"${v}"}}`,
+    (v) => `https://api.example.com/v1/items?id=7&q=${v}&page=2`,
+    (v) => `"GET /search?q=${v} HTTP/1.1" 200`,
+    (v) => `"POST /cb?next=${encodeURIComponent(`https://x.example/?q=${v}`)} HTTP/1.1"`,
+    (v) => `PHP Fatal error: Uncaught Exception: bad value ${v} in /var/www/app.php:12`,
+    (v) => `Error: failed for ${v}\n    at handler (/srv/app/index.js:10:5)`,
+  ];
+  // Values that only their key gives away.
+  const keys = [
+    'password',
+    'pwd',
+    'passwd',
+    'client_secret',
+    'access_token',
+    'api_key',
+    'x-api-key',
+    'session_id',
+    'auth',
+    'private_key',
+    'DB_PASSWORD',
+    'AWS_SECRET_ACCESS_KEY',
+    'signature',
+    'csrf',
+  ];
+  const plain = () => pick(['hunter2', chars('abcdefghijklmnop', 8), chars(AN, 12), 'P@ss-w0rd!']);
+  const keyed: ((k: string, v: string) => string)[] = [
+    (k, v) => `${k}=${v}`,
+    (k, v) => `${k}: ${v}`,
+    (k, v) => `"${k}": "${v}"`,
+    (k, v) => `{"user":{"${k}":"${v}"}}`,
+    (k, v) => `${k} = '${v}'`,
+    (k, v) => `?${k}=${v}&x=1`,
+    (k, v) => `--${k}=${v}`,
+    (k, v) => `export ${k}=${v}`,
+    (k, v) => `'${k}' => '${v}',`,
+    (k, v) => `[${k}] => ${v}`,
+    (k, v) => `<${k}>${v}</${k}>`,
+    (k, v) => `${k}%3D${v}`,
+  ];
+  const credentialLines: ((v: string) => string)[] = [
+    (v) => `Authorization: Bearer ${v}`,
+    (v) => `"Authorization": "Bearer ${v}"`,
+    (v) => `authorization=Basic ${v}`,
+    (v) => `Cookie: theme=dark; prefs=${v}`,
+    (v) => `Set-Cookie: prefs=${v}; Path=/`,
+    (v) => `{"headers":{"cookie":"prefs=${v}"}}`,
+  ];
+  const homes: ((user: string) => string)[] = [
+    (u) => `open /home/${u}/app/x.php`,
+    (u) => `at Object.<anonymous> (/Users/${u}/proj/a.js:1:1)`,
+    (u) => `C:\\Users\\${u}\\AppData\\x.log`,
+    (u) => `"file":"C:\\\\Users\\\\${u}\\\\x.log"`,
+    (u) => `cwd=/home/${u}`,
+  ];
+
+  it('lets no generated secret, address or user name through', () => {
+    const r = new Redactor({ ip: 'pseudonymize' }, new Uint8Array(32).fill(5));
+    const leaks: string[] = [];
+    const check = (value: string, line: string) => {
+      if (r.text(line).includes(value)) leaks.push(line);
+    };
+    for (let round = 0; round < 25; round++) {
+      for (const make of Object.values(recognisable))
+        for (const layout of anywhere) {
+          const value = make();
+          check(value, layout(value));
+        }
+      for (const key of keys)
+        for (const layout of keyed) {
+          const value = plain();
+          check(value, layout(key, value));
+        }
+      for (const layout of credentialLines) {
+        const value = chars(AN, 10);
+        check(value, layout(value));
+      }
+      for (const layout of homes) {
+        const user = `user${chars('abcdefgh', 4)}`;
+        check(user, layout(user));
+      }
+    }
+    expect(leaks).toEqual([]);
+  });
+});
+
 describe('IP handling', () => {
   it('pseudonymizes consistently within one redactor and differently across keys', () => {
     const a = new Redactor({ ip: 'pseudonymize' }, new Uint8Array(32).fill(1));
