@@ -1,5 +1,13 @@
+import { createHash, createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { hmacSha256Hex, Redactor, sanitizeHar, sha256Hex } from '../src/index.js';
+import {
+  hmacSha256,
+  hmacSha256Hex,
+  Redactor,
+  sanitizeHar,
+  sha256,
+  sha256Hex,
+} from '../src/index.js';
 
 // Every secret below is synthetic and shaped like the real format; none is valid anywhere.
 // Two are assembled at runtime so that secret scanners do not mistake the source for a leak.
@@ -27,6 +35,42 @@ describe('sha256', () => {
     expect(hmacSha256Hex(new TextEncoder().encode('Jefe'), 'what do ya want for nothing?')).toBe(
       '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843',
     );
+  });
+
+  const bytes = (length: number, seed: number) =>
+    Uint8Array.from({ length }, (_, i) => (i * 167 + seed * 31 + 11) & 255);
+  const hex = (data: Uint8Array) => Buffer.from(data).toString('hex');
+
+  it('agrees with node:crypto for every length across several blocks', () => {
+    for (let length = 0; length <= 320; length++) {
+      const data = bytes(length, length);
+      expect(hex(sha256(data)), `length ${length}`).toBe(
+        createHash('sha256').update(data).digest('hex'),
+      );
+    }
+    expect(sha256Hex('čćžšđ 🙂')).toBe(createHash('sha256').update('čćžšđ 🙂').digest('hex'));
+  });
+
+  it('computes HMAC like node:crypto and Web Crypto for short, block-sized and long keys', async () => {
+    for (const keyLength of [1, 20, 32, 63, 64, 65, 131]) {
+      const key = bytes(keyLength, 1);
+      const webKey = await crypto.subtle.importKey(
+        'raw',
+        key,
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign'],
+      );
+      for (const length of [0, 1, 55, 56, 63, 64, 65, 119, 120, 1000]) {
+        const message = bytes(length, 2);
+        const label = `key ${keyLength}, message ${length}`;
+        const expected = createHmac('sha256', key).update(message).digest('hex');
+        expect(hex(hmacSha256(key, message)), label).toBe(expected);
+        expect(hex(new Uint8Array(await crypto.subtle.sign('HMAC', webKey, message))), label).toBe(
+          expected,
+        );
+      }
+    }
   });
 });
 
