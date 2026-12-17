@@ -338,7 +338,8 @@ function RequestDetails({
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => ref.current?.focus(), [row]);
-  useEffect(() => {
+  // Attached before the panel is painted, so an Escape pressed as soon as it shows is not lost.
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
