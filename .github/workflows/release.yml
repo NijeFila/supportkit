@@ -1,8 +1,8 @@
 name: Release
 
-# Runs when a version tag is pushed. Builds from the tag, attaches the browser app with a
-# checksum to the GitHub release, and publishes the npm packages with provenance when an
-# NPM_TOKEN secret is configured.
+# Runs when a version tag is pushed. Builds from the tag, attaches the browser app, the CLI and the
+# core tarball with checksums and signed build provenance to the GitHub release, and publishes the
+# npm packages with provenance when an NPM_TOKEN secret is configured.
 on:
   push:
     tags: ['v*']
@@ -16,6 +16,7 @@ jobs:
     permissions:
       contents: write
       id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,6 +44,13 @@ jobs:
           node release/supportkit.mjs --version
           (cd packages/core && npm pack --pack-destination ../../release)
           (cd release && sha256sum supportkit.html supportkit.mjs nijefila-supportkit-core-*.tgz > SHA256SUMS)
+      - name: Build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            release/supportkit.html
+            release/supportkit.mjs
+            release/nijefila-supportkit-core-*.tgz
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

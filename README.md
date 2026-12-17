@@ -21,6 +21,8 @@ curl -LO https://github.com/NijeFila/supportkit/releases/latest/download/support
 node supportkit.mjs --help
 ```
 
+Release files from 1.2.0 on also carry a signed build attestation. `gh attestation verify supportkit.mjs --repo NijeFila/supportkit` confirms that a file was built from this repository by its release workflow.
+
 On Linux and macOS, make it executable and copy it into a directory on your `PATH` under the name `supportkit`; the examples below assume that. The npm packages (`@nijefila/supportkit` for the command, `@nijefila/supportkit-core` for the library) are not published yet, so the release file is the way to install for now.
 
 ```sh
