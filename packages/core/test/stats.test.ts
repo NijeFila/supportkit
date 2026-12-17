@@ -53,6 +53,46 @@ describe('TopCounter', () => {
     expect(top.maxUndercount).toBeGreaterThan(0);
     for (const e of top.entries(5)) expect(Math.abs(e.count - 12_000)).toBeLessThan(1000);
   });
+
+  it('bounds the count of a key that is dropped and seen again', () => {
+    const top = new TopCounter(1, () => null);
+    const stream = ['a', 'a', 'a', 'b', 'c', 'b', 'd', 'b', 'e', 'b', 'f', 'b'];
+    for (const key of stream) top.add(key);
+    const b = top.get('b');
+    expect(b).toBeDefined();
+    expect(b!.count + top.maxUndercount).toBeGreaterThanOrEqual(5);
+  });
+
+  it('keeps every count within maxUndercount of the exact count', () => {
+    const streams: Record<string, (random: () => number, i: number) => string> = {
+      uniform: (random) => `k${Math.floor(random() * 300)}`,
+      skewed: (random) => `k${Math.floor(1 / (random() + 0.001))}`,
+      'unique tail': (random, i) => (random() < 0.4 ? `hot${Math.floor(random() * 8)}` : `u${i}`),
+      phases: (random, i) => `p${Math.floor(i / 2000)}-${Math.floor(random() * 40)}`,
+      cycling: (_, i) => (i % 3 === 0 ? 'hot' : `c${i % 97}`),
+    };
+    for (const [name, next] of Object.entries(streams)) {
+      for (const capacity of [1, 2, 5, 20, 64]) {
+        const random = rng(capacity * 7919 + name.length);
+        const top = new TopCounter(capacity, () => null);
+        const exact = new Map<string, number>();
+        const n = 20_000;
+        for (let i = 0; i < n; i++) {
+          const key = next(random, i);
+          top.add(key);
+          exact.set(key, (exact.get(key) ?? 0) + 1);
+        }
+        const label = `${name}, capacity ${capacity}`;
+        expect(top.size, label).toBeLessThanOrEqual(capacity * 2);
+        expect(top.maxUndercount, label).toBeLessThanOrEqual(n / (capacity + 1));
+        for (const [key, count] of exact) {
+          const tracked = top.get(key)?.count ?? 0;
+          expect(tracked, `${label}: ${key}`).toBeLessThanOrEqual(count);
+          expect(count - tracked, `${label}: ${key}`).toBeLessThanOrEqual(top.maxUndercount);
+        }
+      }
+    }
+  });
 });
 
 describe('DistinctCounter', () => {

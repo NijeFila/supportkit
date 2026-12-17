@@ -26,7 +26,7 @@ ByteSource ─► LineReader ─► format detection ─► RecordAssembler ─�
 
 **Analysers** (`access/`, `errorlog/`, `har/`) make one pass over the records and keep only bounded aggregates:
 
-- `TopCounter`: counts per key with a fixed capacity; it holds up to twice that many keys, then drops the rarest back to the capacity and records how much any surviving count may be low.
+- `TopCounter`: counts per key with a fixed capacity (Misra–Gries, pruned in batches). It holds up to twice that many keys, then keeps the capacity's worth with the highest possible counts. Counts are never too high, and none, not even for a key that was dropped and came back, is low by more than the reported bound, which is at most the total divided by the capacity plus one.
 - `DistinctCounter`: exact up to 10,000 values, then HyperLogLog (precision 12, about 1.6% error).
 - `QuantileSketch`: DDSketch with 1% relative error, for response-time percentiles.
 - `TimeSeries`: starts at one-minute buckets and widens them as the covered span grows, so a timeline never spans more than 1,500 buckets, empty ones included, and can always be drawn and searched for bursts with its gaps filled in.

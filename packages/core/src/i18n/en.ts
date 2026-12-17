@@ -986,7 +986,7 @@ export const en: Catalog = {
     'duration-ambiguous': (p) =>
       `The field "${p.key}" may be a duration, but its unit is not documented. Map it explicitly to use it.`,
     'approximate-tables': (p, f) =>
-      `Some ranked tables reached their capacity; counts of rarely seen entries may be low by up to ${f.n(n(p.max))}.`,
+      `Some ranked tables reached their capacity; counts in them may be low by up to ${f.n(n(p.max))}, and entries left out occurred at most that many times.`,
     'groups-approximate': () =>
       'There were more distinct error groups than the tracking limit; rare groups may be missing.',
     'incidents-approximate': () =>

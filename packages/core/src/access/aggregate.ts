@@ -11,8 +11,9 @@ export interface Ranked {
 }
 
 export interface TableMeta {
-  /** True when the table hit its capacity and rare entries may be undercounted. */
+  /** True when the table hit its capacity, so its counts may be low. */
   approximate: boolean;
+  /** No count is low by more than this, and no entry left out occurred more often. */
   maxUndercount: number;
 }
 

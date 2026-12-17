@@ -4,18 +4,25 @@ export interface TopEntry<V> {
   value: V;
 }
 
+interface Slot<V> {
+  count: number;
+  /** How many occurrences the key may have had before it was tracked this time. */
+  error: number;
+  value: V;
+}
+
 /**
- * Counts keys with a fixed memory ceiling.
+ * Counts keys with a fixed memory ceiling (Misra–Gries, pruned in batches).
  *
  * While there are at most `2 × capacity` distinct keys every count is exact. Beyond that the
- * table is pruned to the `capacity` largest entries; a key that is pruned and seen again restarts
- * from zero, so its count can be low by at most `maxUndercount`. Keys that are genuinely frequent
- * survive pruning, which is what ranked tables need. Payloads (`value`) only aggregate what was
- * seen while the key was tracked.
+ * table is pruned to the `capacity` keys with the highest possible counts. A count is what was
+ * seen while the key was tracked, so it is never too high and is low by at most `maxUndercount`,
+ * which never exceeds `total / (capacity + 1)`; keys that are not in the table occurred at most
+ * `maxUndercount` times. Payloads (`value`) only aggregate what was seen while the key was tracked.
  */
 export class TopCounter<V> {
-  private readonly entriesByKey = new Map<string, { count: number; value: V }>();
-  private dropped = 0;
+  private readonly entriesByKey = new Map<string, Slot<V>>();
+  private floor = 0;
   private pruned = false;
   total = 0;
 
@@ -30,7 +37,7 @@ export class TopCounter<V> {
     let entry = this.entriesByKey.get(key);
     if (!entry) {
       if (this.entriesByKey.size >= this.capacity * 2) this.prune();
-      entry = { count: 0, value: this.create() };
+      entry = { count: 0, error: this.floor, value: this.create() };
       this.entriesByKey.set(key, entry);
     }
     entry.count += n;
@@ -38,9 +45,9 @@ export class TopCounter<V> {
   }
 
   private prune(): void {
-    const sorted = [...this.entriesByKey].sort((a, b) => b[1].count - a[1].count);
-    const removed = sorted[this.capacity];
-    if (removed) this.dropped = Math.max(this.dropped, removed[1].count);
+    const bound = (slot: Slot<V>) => slot.count + slot.error;
+    const sorted = [...this.entriesByKey].sort((a, b) => bound(b[1]) - bound(a[1]));
+    this.floor = bound(sorted[this.capacity]![1]);
     this.entriesByKey.clear();
     for (const [key, entry] of sorted.slice(0, this.capacity)) this.entriesByKey.set(key, entry);
     this.pruned = true;
@@ -55,9 +62,9 @@ export class TopCounter<V> {
     return this.pruned;
   }
 
-  /** Upper bound on how much any reported count can be too low. */
+  /** Upper bound on how much any count, including a key no longer in the table, can be too low. */
   get maxUndercount(): number {
-    return this.dropped;
+    return this.floor;
   }
 
   entries(limit = this.capacity): TopEntry<V>[] {

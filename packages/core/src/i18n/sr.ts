@@ -1047,7 +1047,7 @@ export const sr: Catalog = {
     'duration-ambiguous': (p) =>
       `Polje „${p.key}“ može biti trajanje, ali njegova jedinica nije dokumentovana. Da biste ga koristili, izričito ga mapirajte.`,
     'approximate-tables': (p, f) =>
-      `Neke rangirane tabele dostigle su svoj kapacitet; brojevi retko viđenih stavki mogu biti manji za najviše ${f.n(n(p.max))}.`,
+      `Neke rangirane tabele dostigle su svoj kapacitet; brojevi u njima mogu biti manji za najviše ${f.n(n(p.max))}, a izostavljene stavke pojavile su se najviše toliko puta.`,
     'groups-approximate': () =>
       'Bilo je više različitih grupa grešaka nego što ograničenje praćenja dozvoljava; retke grupe mogu nedostajati.',
     'incidents-approximate': () =>

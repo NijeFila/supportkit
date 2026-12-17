@@ -75,6 +75,20 @@ describe('buildReport with unusual inputs', () => {
     expect(metrics).not.toContain('bytes');
   });
 
+  it('says so when any ranked table is approximate, with the bound of those tables', async () => {
+    const lines = Array.from(
+      { length: 2100 },
+      (_, i) =>
+        `198.51.100.7 - - [10/Mar/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 12 "-" "agent/${i}"`,
+    );
+    const analysis = await analyzeAccessLog(lines.join('\n'));
+    const { tables } = analysis.summary;
+    expect(tables.userAgents.approximate).toBe(true);
+    expect(tables.paths.approximate || tables.clients.approximate).toBe(false);
+    const note = buildReport([{ analysis }]).limitations.find((l) => l.includes('capacity'));
+    expect(note).toContain(`low by up to ${tables.userAgents.maxUndercount}`);
+  });
+
   it('redacts the example of trailing fields it quotes in the limitations', async () => {
     const lines = Array.from(
       { length: 30 },

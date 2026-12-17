@@ -285,16 +285,11 @@ function limitationsOf(a: Analysis, locale: Locale, r: Redactor): string[] {
   if (a.filteredOut) add('filtered', { count: a.filteredOut });
   if (a.kind === 'access') {
     if (!a.summary.durations) add('duration-missing');
-    const t = a.summary.tables;
-    const max = Math.max(
-      t.paths.maxUndercount,
-      t.clients.maxUndercount,
-      t.userAgents.maxUndercount,
-      t.referrers.maxUndercount,
-      t.errorPaths.maxUndercount,
-    );
-    if (t.paths.approximate || t.clients.approximate || t.errorPaths.approximate)
-      add('approximate-tables', { max });
+    const approximate = Object.values(a.summary.tables).filter((t) => t.approximate);
+    if (approximate.length)
+      add('approximate-tables', {
+        max: Math.max(...approximate.map((t) => t.maxUndercount)),
+      });
     add('visitors-not-people');
     add('bandwidth-method');
     if (a.crawlers.totals.crawler > 0) {
